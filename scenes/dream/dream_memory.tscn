@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://dream/memory_dream.gd" id="1"]
+
+[node name="DreamMemory" type="Node3D"]
+script = ExtResource("1")
+dream_id = &"dream_memory"
+sky_color = Color(0.07, 0.08, 0.12, 1)
+
+[node name="Spawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 7)
