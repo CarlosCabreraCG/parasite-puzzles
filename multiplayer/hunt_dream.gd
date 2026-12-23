@@ -6,6 +6,7 @@ const LANE := DreamHunt.LANE_HALF - 0.1
 const SMOOTHING := 12.0
 ## Radianes a partir de los cuales un salto es una escabullida y no se interpola.
 const JUMP := 0.5
+const BEACON_SIZE := Vector3(0.12, 30.0, 0.12)
 
 var hunt: DreamHunt = SessionManager.hunt
 
@@ -18,6 +19,9 @@ func _build() -> void:
 	_shown_angle = hunt.prey_angle
 	super()
 	_parasite.visible = false
+	# Haz de luz sobre la presa: el anillo es curvo y sin él no se sabe hacia dónde correr.
+	DreamShapes.box(_scientist, Vector3.UP * (BEACON_SIZE.y * 0.5 + 2.2), BEACON_SIZE,
+			DreamShapes.material(Color(0.75, 0.9, 1.0), 3.0))
 
 
 func _advance(delta: float) -> void:

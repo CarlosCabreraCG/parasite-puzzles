@@ -12,7 +12,7 @@ var _elapsed := 0.0
 
 func _init() -> void:
 	layer = 5
-	_place(_status, 0.03, 0.09)
+	_place(_status, 0.1, 0.16)
 	_place(_prompt, 0.58, 0.63)
 	_place(_task_text, 0.66, 0.7)
 	_place(_bar, 0.71, 0.74, 0.35)

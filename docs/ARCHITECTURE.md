@@ -21,7 +21,8 @@ Leer junto con `brief.md`. Este documento manda sobre los contratos entre módul
   `subconscious_caught` o `dream_finished`.
 - La lógica debe funcionar sin escenas ni interfaz, para probarla y para el modo online.
 - Ids compartidos en `core/ids.gd`. Tipos estáticos siempre. Textos de juego en español.
-- Sin dependencias externas. Geometría gris con primitivas; escenas instanciables por separado.
+- Sin dependencias externas. Modelos propios en `assets/models/`, generados con `tools/blender/`; las
+  colisiones son primitivas. Escenas instanciables por separado.
 
 ## Propiedad de carpetas
 | Módulo | Carpetas | Autoload |
@@ -33,6 +34,7 @@ Leer junto con `brief.md`. Este documento manda sobre los contratos entre módul
 | Parásito | `parasite/ resources/memories/ resources/parasite_capabilities/` | `ParasiteManager` |
 | Sueño | `dream/ scenes/dream/` | `DreamManager` |
 | Partida | `game/ scenes/main.tscn` | — |
+| Online | `multiplayer/ scenes/multiplayer/` | `NetworkManager`, `SessionManager`, `Synchronization` |
 
 Cada módulo añade `tests/test_<modulo>*.gd`. No se editan carpetas ajenas.
 
@@ -93,6 +95,17 @@ Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
 - `DreamManager`: `choose_dream`, `get_scene_path`, `is_pursuit_running`. `DreamScene` se añade al árbol,
   recibe `setup(player)` y emite `completed`.
 
+## Online (`multiplayer/`)
+- El anfitrión es el científico y ejecuta toda la lógica; quien se une es el parásito y sustituye a la IA.
+- `NetworkManager`: ENet, puerto 24560 por defecto y saludo con versión. `SessionManager`: roles y validación.
+  `Synchronization`: todos los RPC.
+- El cliente tiene `GameState.read_only` y recibe instantánea, cambios y eventos. `WorldActions.request` se
+  reenvía al anfitrión, que deduce el actor de la conexión. `true` en el cliente significa enviada, no aceptada.
+- Científico despierto: el cliente caza al falso científico (`DreamHunt`), con tiempo mínimo y máximo.
+  Parásito despierto: maneja el cuerpo; el anfitrión cronometra el `bypass` y valida la posición.
+- Solo guarda el anfitrión, en archivos propios. Si el cliente se va, vuelve la IA.
+- Al cambiar mensajes o su significado, subir `NetworkManager.PROTOCOL_VERSION`.
+
 ## Mapa del prototipo
 `room_corridor` conecta con laboratorio, almacén, eléctrica, seguridad y descontaminación mediante
 `door_lab`, `door_storage`, `door_electrical`, `door_security` y `door_decon`. `door_isolation` une
@@ -100,3 +113,4 @@ Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
 
 ## Pruebas
 `bash tools/test.sh [suite...]`. En un worktree, definir `GODOT` con la ruta del ejecutable de consola.
+`bash tools/test_online.sh` prueba el online con dos procesos reales por 127.0.0.1 (proyecto ya importado).
