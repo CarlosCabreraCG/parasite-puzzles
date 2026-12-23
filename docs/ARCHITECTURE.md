@@ -96,6 +96,16 @@ Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
 - `DreamManager`: `choose_dream`, `get_scene_path`, `is_pursuit_running`. `DreamScene` se añade al árbol,
   recibe `setup(player)` y emite `completed`.
 
+## Puzles físicos y de orden
+Análisis y motivos en `docs/PUZLES_Y_SALAS.md`.
+- `PuzzleTypes.PHYSICAL` (placa, receptor de haz): solo las cambia el mundo; no se registran en `WorldActions`
+  ni se instalan. `PressurePlate` y `LightBeam` llaman a `PuzzleManager.set_input`, nunca en el cliente online.
+- `set_input` mueve también las fuentes unidas por un engranaje. `turn_dial` gira una rueda y
+  `engrave_component` (método de `edit`) fija su clave.
+- `PuzzleSolver.find_steps(mechanism)` devuelve qué accionar y en qué orden; `PuzzleValidator` lo usa.
+- `LightMirror` guarda su orientación en `OBJECTS[id]["step"]`.
+- Calmar `puzzle_core` detiene la persecución una vez (`GameDirector.CORE_CALM_SECONDS`).
+
 ## Online (`multiplayer/`)
 - El anfitrión es el científico y ejecuta toda la lógica; quien se une es el parásito y sustituye a la IA.
 - `NetworkManager`: ENet, puerto 24560 por defecto y saludo con versión. `SessionManager`: roles y validación.
@@ -110,8 +120,12 @@ Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
 ## Mapa del prototipo
 `room_corridor` conecta con laboratorio, almacén, eléctrica, seguridad y descontaminación mediante
 `door_lab`, `door_storage`, `door_electrical`, `door_security` y `door_decon`. `door_isolation` une
-`room_decon` con `room_isolation`. El parásito quiere cruzar `door_decon`; el científico quiere sellarla.
+`room_decon` con `room_isolation`. Al oeste, `room_test` da a `room_specimens` y `room_cooling`; al sur,
+`room_tunnel` da a `room_core`. `room_archive` se abre desde el laboratorio y desde el bioarchivo, y
+`room_break` desde seguridad y desde el túnel. Todo el acceso a `room_isolation` pasa por `door_decon`.
+`ROOMS` admite `height`, `tile`, `light` y `stand`. El parásito quiere cruzar `door_decon`; el científico quiere sellarla.
 
 ## Pruebas
-`bash tools/test.sh [suite...]`. En un worktree, definir `GODOT` con la ruta del ejecutable de consola.
+`bash tools/test.sh [suite...]`. `SKIP_IMPORT=1` omite la importación y `JOBS`
+fija cuántas van a la vez. En un worktree, definir `GODOT` con la ruta del ejecutable de consola.
 `bash tools/test_online.sh` prueba el online con dos procesos reales por 127.0.0.1 (proyecto ya importado).

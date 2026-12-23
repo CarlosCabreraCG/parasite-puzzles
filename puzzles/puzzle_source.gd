@@ -28,6 +28,8 @@ var _lamp_material := StandardMaterial3D.new()
 @onready var _socket: Node3D = $Socket
 @onready var _fuse: Node3D = $Socket/Fuse
 @onready var _reader: Node3D = $Reader
+@onready var _dial: Node3D = $Dial
+@onready var _dial_ring: Node3D = $Dial/Ring
 
 
 func _ready() -> void:
@@ -55,6 +57,14 @@ func refresh() -> void:
 		_lamp_material.albedo_color = _COLOR_MISSING
 		return
 	_label.text = component.get("label", PuzzleTypes.get_data(type).display_name)
+	if type == PuzzleTypes.DIAL:
+		var value: int = component["value"]
+		_dial_ring.rotation_degrees.z = 360.0 * value / PuzzleTypes.SYMBOLS.size()
+		_label.text += "\n" + PuzzleTypes.SYMBOLS[value]
+		# La rueda no delata si su símbolo es el correcto: solo la cerradura completa lo hace.
+		_interactable.prompt = "%s: girar" % component.get("label", "Rueda de símbolos")
+		_lamp_material.albedo_color = _COLOR_MISSING
+		return
 	_interactable.prompt = "%s: %s" % [_label.text, _get_verb(type, active)]
 	_lamp_material.albedo_color = _COLOR_ON if active else _COLOR_OFF
 
@@ -64,6 +74,7 @@ func _show_shape(type: StringName, active: bool) -> void:
 	_wheel.visible = type == PuzzleTypes.VALVE
 	_socket.visible = type == PuzzleTypes.FUSE
 	_reader.visible = type == PuzzleTypes.SENSOR
+	_dial.visible = type == PuzzleTypes.DIAL
 	_lever.rotation_degrees.x = -40.0 if active else 40.0
 	_wheel.rotation_degrees.z = 90.0 if active else 0.0
 	_fuse.visible = active

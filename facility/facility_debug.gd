@@ -1,5 +1,5 @@
 extends Node3D
-## Prueba manual. 1-6: abrir, cerrar o forzar cada puerta. 7: confinamiento. 8: descontaminación.
+## Prueba manual. 1-6: abrir, cerrar o forzar las seis primeras puertas. 7: confinamiento. 8: descontaminación.
 ## C: alternar cámara cenital e interior.
 
 @onready var _level: FacilityLevel = $FacilityLevel
@@ -24,7 +24,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	var host := ConsciousnessManager.get_host()
 	var index := key.keycode - KEY_1
-	if index >= 0 and index < FacilityLayout.DOORS.size():
+	if index >= 0 and index < 6:
 		var door: StringName = FacilityLayout.DOORS.keys()[index]
 		for action: StringName in [Ids.ACTION_CLOSE, Ids.ACTION_OPEN, Ids.ACTION_BYPASS]:
 			if WorldActions.request(host, door, action):

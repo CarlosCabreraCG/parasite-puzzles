@@ -14,6 +14,7 @@ var manager: Node = PuzzleManager
 var _in_dream := false
 var _structure: Array = []
 var _rows: Dictionary = {}
+var _labels: Dictionary = {}
 
 @onready var _title: Label = %Title
 @onready var _output: Label = %Output
@@ -35,7 +36,6 @@ func _ready() -> void:
 	GameState.value_changed.connect(_on_value_changed)
 	EventBus.mechanism_output_changed.connect(
 			func(id: StringName, _active: bool) -> void: _on_value_changed(GameState.MECHANISMS, id, null))
-	_load_types()
 
 
 ## Abre el panel cuando el jugador pide modificar el mecanismo que mira.
@@ -50,6 +50,7 @@ func open(id: StringName, in_dream: bool = false) -> bool:
 	mechanism_id = id
 	_in_dream = in_dream
 	_message.text = ""
+	_load_types()
 	_rebuild()
 	_show_modal()
 	return true
@@ -77,6 +78,11 @@ func connect_nodes(from: StringName, to: StringName) -> bool:
 	return _apply(&"connect_components", [from, to])
 
 
+## La rueda de símbolos adopta como clave el símbolo que muestra.
+func engrave(component_id: StringName) -> bool:
+	return _apply(&"engrave_component", [component_id])
+
+
 func disconnect_nodes(from: StringName, to: StringName) -> bool:
 	return _apply(&"disconnect_components", [from, to])
 
@@ -84,7 +90,8 @@ func disconnect_nodes(from: StringName, to: StringName) -> bool:
 func set_input(component_id: StringName, active: bool) -> bool:
 	if _in_dream or manager != PuzzleManager:
 		return _apply(&"set_input", [component_id, active])
-	if PuzzleManager.is_component_active(mechanism_id, component_id) == active:
+	var type: StringName = _state()["components"].get(component_id, {}).get("type", &"")
+	if type != PuzzleTypes.DIAL and PuzzleManager.is_component_active(mechanism_id, component_id) == active:
 		return true
 	return _report(visible and WorldActions.request(actor,
 			PuzzleManager.get_source_target(mechanism_id, component_id), Ids.ACTION_TOGGLE))
@@ -122,6 +129,7 @@ func _state() -> Dictionary:
 		"connections": state.get("connections", []),
 		"output": StringName(state.get("output", &"")),
 		"locked": state.get("locked_components", []),
+		"allowed": state.get("allowed_types"),
 	}
 
 
@@ -152,6 +160,7 @@ func _rebuild() -> void:
 	var state := _state()
 	_structure = _structure_of(state)
 	_rows.clear()
+	_labels.clear()
 	_title.text = UiTexts.name_of(mechanism_id)
 	_clear(_components)
 	_clear(_connections)
@@ -177,14 +186,22 @@ func _add_component_row(id: StringName, component: Dictionary, is_output: bool,
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.text = "%s (%s)%s" % [component.get("label", id), component.get("type", &"?"), "  · salida" if is_output else ""]
+	label.text = _describe_component(id, component) + ("  · salida" if is_output else "")
 	row.add_child(label)
+	_labels[id] = label
 	var toggle := CheckButton.new()
-	toggle.text = "Activo"
-	toggle.disabled = has_inputs or (manager == PuzzleManager \
-			and not PuzzleTypes.is_source(component.get("type", &"")))
+	var type: StringName = component.get("type", &"")
+	toggle.text = "Girar" if type == PuzzleTypes.DIAL else "Activo"
+	toggle.disabled = has_inputs or type in PuzzleTypes.PHYSICAL \
+			or (manager == PuzzleManager and not PuzzleTypes.is_source(type))
 	toggle.toggled.connect(func(pressed: bool) -> void: set_input(id, pressed))
 	row.add_child(toggle)
+	if type == PuzzleTypes.DIAL and not is_locked:
+		var mark := Button.new()
+		mark.text = "Grabar"
+		mark.tooltip_text = "Usar el símbolo actual como clave"
+		mark.pressed.connect(func() -> void: engrave(id))
+		row.add_child(mark)
 	var remove := Button.new()
 	remove.text = "Quitar"
 	remove.disabled = is_output or is_locked
@@ -214,21 +231,40 @@ func _update_values(state: Dictionary) -> void:
 	for id: Variant in state["components"]:
 		var toggle: CheckButton = _rows.get(StringName(id))
 		if toggle != null:
-			toggle.set_pressed_no_signal(state["components"][id].get("active", false))
+			# Una rueda de la instalación no delata que su símbolo es el correcto.
+			var secret: bool = state["components"][id].get("type", &"") == PuzzleTypes.DIAL \
+					and id in state["locked"]
+			toggle.set_pressed_no_signal(state["components"][id].get("active", false) and not secret)
+		if state["components"][id].get("type", &"") in [PuzzleTypes.DIAL, PuzzleTypes.SEQUENCER] \
+				and id != state["output"] and _labels.has(StringName(id)):
+			_labels[StringName(id)].text = _describe_component(id, state["components"][id])
 	var active: bool = manager.has_method(&"get_output") and manager.call(&"get_output", mechanism_id)
 	_output.text = "Salida: activa" if active else "Salida: inactiva"
 
 
+func _describe_component(id: StringName, component: Dictionary) -> String:
+	var type: StringName = component.get("type", &"?")
+	var text := "%s (%s)" % [component.get("label", id), type]
+	if type == PuzzleTypes.DIAL:
+		text += ": %s" % PuzzleTypes.SYMBOLS[component.get("value", 0)]
+	elif type == PuzzleTypes.SEQUENCER:
+		text += ": paso %d" % (component.get("done", []) as Array).size()
+	return text
+
+
+## Solo ofrece lo que se puede instalar en este mecanismo.
 func _load_types() -> void:
+	var allowed: Variant = _state()["allowed"]
 	_type_option.clear()
 	if DirAccess.dir_exists_absolute(COMPONENTS_DIR):
 		for file in ResourceLoader.list_directory(COMPONENTS_DIR):
 			if not file.get_extension() in ["tres", "res"]:
 				continue
 			var data := load(COMPONENTS_DIR.path_join(file)) as PuzzleComponentData
-			if data != null and not data.id.is_empty():
+			if data != null and not data.id.is_empty() and not data.id in PuzzleTypes.PHYSICAL \
+					and (allowed == null or data.id in allowed):
 				_add_type(data.id, _describe(data))
-	if _type_option.item_count == 0:
+	if _type_option.item_count == 0 and allowed == null:
 		for type in FALLBACK_TYPES:
 			_add_type(type, String(type).to_upper())
 

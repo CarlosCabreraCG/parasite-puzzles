@@ -2,6 +2,10 @@ class_name PuzzleEvaluator
 extends RefCounted
 ## Lógica pura del grafo. Opera sobre el diccionario de un mecanismo, sin nodos ni estado global.
 
+const EXTRA_POINTS: Dictionary[StringName, int] = {
+	PuzzleTypes.NOT: 1, PuzzleTypes.XOR: 1, PuzzleTypes.TIMER: 1, PuzzleTypes.BALANCE: 1,
+	PuzzleTypes.GEAR: 1, PuzzleTypes.DIAL: 1, PuzzleTypes.SEQUENCER: 2,
+}
 const _EPSILON := 0.000001
 
 
@@ -40,19 +44,22 @@ static func get_order(mechanism: Dictionary) -> Array[StringName]:
 	return order
 
 
-## Sin entradas, todo componente que no sea fuente da falso. El temporizador se trata como relé.
+## Sin entradas, todo componente que no sea fuente da falso. El temporizador se trata como relé y el
+## secuenciador, que depende del orden, como AND.
 static func evaluate_type(type: StringName, active_inputs: int, total_inputs: int) -> bool:
 	if total_inputs == 0:
 		return false
 	match type:
-		PuzzleTypes.AND:
+		PuzzleTypes.AND, PuzzleTypes.SEQUENCER:
 			return active_inputs == total_inputs
-		PuzzleTypes.OR, PuzzleTypes.RELAY, PuzzleTypes.TIMER:
+		PuzzleTypes.OR, PuzzleTypes.RELAY, PuzzleTypes.TIMER, PuzzleTypes.GEAR:
 			return active_inputs > 0
 		PuzzleTypes.NOT:
 			return active_inputs == 0
 		PuzzleTypes.XOR:
 			return active_inputs == 1
+		PuzzleTypes.BALANCE:
+			return active_inputs == 2
 	return false
 
 
@@ -96,8 +103,34 @@ static func advance(mechanism: Dictionary, delta: float) -> bool:
 	return finished
 
 
+## Fuentes que se mueven junto a `source` (sin incluirla) por compartir engranaje.
+static func get_coupled(mechanism: Dictionary, source: StringName) -> Array[StringName]:
+	var result: Array[StringName] = []
+	var inputs := get_inputs(mechanism)
+	for id: StringName in inputs:
+		if mechanism["components"][id]["type"] != PuzzleTypes.GEAR or not source in inputs[id]:
+			continue
+		for other: StringName in inputs[id]:
+			if other != source and not other in result:
+				result.append(other)
+	return result
+
+
+## Cambia una fuente y las que arrastra. La rueda de símbolos queda en su clave, o justo pasada.
+static func flip(mechanism: Dictionary, source: StringName) -> void:
+	var moved := get_coupled(mechanism, source)
+	moved.append(source)
+	for id in moved:
+		var component: Dictionary = mechanism["components"][id]
+		component["active"] = not component["active"]
+		if component["type"] == PuzzleTypes.DIAL:
+			component["value"] = posmod(component["code"] + int(not component["active"]),
+					PuzzleTypes.SYMBOLS.size())
+
+
 ## Combinación de fuentes que mantiene activa la salida, o {} si no existe ninguna.
 ## Los temporizadores se consideran vencidos: un pulso transitorio no cuenta como solución.
+## No tiene en cuenta el orden ni los engranajes: para eso está PuzzleSolver.
 static func find_solution(mechanism: Dictionary) -> Dictionary:
 	var inputs := get_inputs(mechanism)
 	var relevant := get_relevant(mechanism)
@@ -140,10 +173,14 @@ static func get_relevant(mechanism: Dictionary) -> Dictionary:
 			continue
 		result[id] = true
 		stack.append_array(inputs[id])
+		for gear: StringName in inputs:
+			if mechanism["components"][gear]["type"] == PuzzleTypes.GEAR \
+					and id in inputs[gear] and inputs[gear].size() > 1:
+				stack.append(gear)
 	return result
 
 
-## Un punto por componente que influye en la salida, otro si es NOT, XOR o temporizador,
+## Un punto por componente que influye en la salida, más lo que cueste entenderlo (EXTRA_POINTS),
 ## y uno por nivel de profundidad. Añadir piezas o conexiones nunca lo reduce.
 static func get_complexity(mechanism: Dictionary) -> int:
 	var inputs := get_inputs(mechanism)
@@ -156,7 +193,7 @@ static func get_complexity(mechanism: Dictionary) -> int:
 			depth[id] = maxi(depth[id], depth[from] + 1)
 		if relevant.has(id):
 			var type: StringName = mechanism["components"][id]["type"]
-			points += 2 if type in [PuzzleTypes.NOT, PuzzleTypes.XOR, PuzzleTypes.TIMER] else 1
+			points += 1 + int(EXTRA_POINTS.get(type, 0))
 	return points + int(depth.get(mechanism["output"], 0))
 
 
@@ -172,7 +209,31 @@ static func _settle(mechanism: Dictionary, order: Array[StringName], inputs: Dic
 			if not result:
 				component["elapsed"] = 0.0
 			result = result and component["elapsed"] >= component["duration"]
+		elif type == PuzzleTypes.SEQUENCER:
+			result = _advance_sequence(components, component, inputs[id])
 		component["active"] = result
+
+
+## Cada entrada que se enciende debe ser la siguiente; si no, hay que apagar y empezar de nuevo.
+## Apagar una ya aceptada conserva solo las anteriores.
+static func _advance_sequence(components: Dictionary, sequencer: Dictionary, inputs: Array) -> bool:
+	var held: Array = inputs.filter(func(id: StringName) -> bool: return components[id]["active"])
+	var done: Array = []
+	for id: StringName in sequencer["done"]:
+		if done.size() >= inputs.size() or inputs[done.size()] != id or not id in held:
+			break
+		done.append(id)
+	for id: StringName in held:
+		if id in sequencer["held"]:
+			continue
+		if inputs[done.size()] == id:
+			done.append(id)
+		else:
+			done.clear()
+			break
+	sequencer["done"] = done
+	sequencer["held"] = held
+	return not inputs.is_empty() and done.size() == inputs.size()
 
 
 static func _counting_timers(mechanism: Dictionary, inputs: Dictionary) -> Array[Dictionary]:

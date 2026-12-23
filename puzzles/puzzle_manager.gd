@@ -8,6 +8,7 @@ signal mechanism_changed(mechanism_id: StringName)
 
 const EDIT_METHODS: Array[StringName] = [
 	&"add_component", &"remove_component", &"connect_components", &"disconnect_components",
+	&"engrave_component",
 ]
 
 var _last_error := ""
@@ -56,13 +57,26 @@ func get_mechanism(id: StringName) -> Dictionary:
 	return mechanism
 
 
+## Mueve también las fuentes unidas por un engranaje.
 func set_input(id: StringName, component_id: StringName, active: bool) -> bool:
 	var mechanism := get_mechanism(id)
 	if not _is_source(mechanism, component_id):
 		return _reject("No es una entrada del mecanismo.")
 	if mechanism["components"][component_id]["active"] != active:
-		mechanism["components"][component_id]["active"] = active
+		PuzzleEvaluator.flip(mechanism, component_id)
 		_store(id, mechanism)
+	return true
+
+
+## Gira una rueda de símbolos una posición.
+func turn_dial(id: StringName, component_id: StringName) -> bool:
+	var mechanism := get_mechanism(id)
+	var component: Dictionary = mechanism.get("components", {}).get(component_id, {})
+	if component.get("type", &"") != PuzzleTypes.DIAL:
+		return _reject("No es una rueda de símbolos.")
+	component["value"] = (int(component["value"]) + 1) % PuzzleTypes.SYMBOLS.size()
+	component["active"] = component["value"] == component["code"]
+	_store(id, mechanism)
 	return true
 
 
@@ -129,6 +143,19 @@ func disconnect_components(id: StringName, from: StringName, to: StringName) -> 
 	return _commit(id, mechanism)
 
 
+## Graba el símbolo que muestra una rueda instalada por el jugador como su nueva clave.
+func engrave_component(id: StringName, component_id: StringName) -> bool:
+	var mechanism := get_mechanism(id)
+	var component: Dictionary = mechanism.get("components", {}).get(component_id, {})
+	if component.get("type", &"") != PuzzleTypes.DIAL:
+		return _reject("No es una rueda de símbolos.")
+	if component_id in mechanism["locked_components"]:
+		return _reject("Esa clave está grabada en la instalación.")
+	component["code"] = component["value"]
+	component["active"] = true
+	return _commit(id, mechanism)
+
+
 ## Dificultad base más un nivel por cada dos puntos (o fracción) de complejidad añadida, hasta 5.
 func get_difficulty(id: StringName) -> int:
 	return _difficulty_of(get_mechanism(id))
@@ -184,7 +211,8 @@ func _sync(id: StringName, mechanism: Dictionary) -> void:
 	var difficulty := _difficulty_of(mechanism)
 	WorldActions.register(id, Ids.ACTION_EDIT, _on_edit_requested.bind(id), difficulty)
 	for component_id: StringName in mechanism["components"]:
-		if _is_source(mechanism, component_id):
+		if _is_source(mechanism, component_id) \
+				and not mechanism["components"][component_id]["type"] in PuzzleTypes.PHYSICAL:
 			var target := get_source_target(id, component_id)
 			targets.append(target)
 			WorldActions.register(target, Ids.ACTION_TOGGLE,
@@ -197,6 +225,8 @@ func _sync(id: StringName, mechanism: Dictionary) -> void:
 
 func _on_toggle_requested(_actor: StringName, _params: Dictionary, id: StringName,
 		component_id: StringName) -> bool:
+	if get_mechanism(id)["components"][component_id]["type"] == PuzzleTypes.DIAL:
+		return turn_dial(id, component_id)
 	var activate := not is_component_active(id, component_id)
 	if not _exchange_part(id, component_id, activate):
 		EventBus.notification_requested.emit(_last_error, 3.0)
@@ -228,7 +258,7 @@ func _on_edit_requested(_actor: StringName, params: Dictionary, id: StringName) 
 	var arguments: Variant = params.get("arguments")
 	if not method in EDIT_METHODS or not arguments is Array:
 		return _reject("Operación no válida.")
-	if arguments.size() != (1 if method == &"remove_component" else 2):
+	if arguments.size() != (1 if method in [&"remove_component", &"engrave_component"] else 2):
 		return _reject("Operación no válida.")
 	for argument: Variant in arguments:
 		if not (argument is StringName or argument is String):

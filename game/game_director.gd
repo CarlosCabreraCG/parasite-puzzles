@@ -9,6 +9,7 @@ const STARTED := &"started"
 const TAKEOVERS := &"takeovers"
 const SEALED := &"sealed_at_takeover"
 const ENDING := &"ending"
+const CORE_CALMED := &"core_calmed"
 
 const STATUS_ACTIVE := &"active"
 const STATUS_COMPLETED := &"completed"
@@ -19,6 +20,8 @@ const PURSUIT_SECONDS := 240.0
 ## Dificultad que debe alcanzar el cierre de descontaminación para considerarse sellado.
 const SEAL_DIFFICULTY := 4
 const MAX_WAKE_CLUES := 3
+## Tiempo que la persecución queda detenida al calmar el núcleo. Solo ocurre una vez.
+const CORE_CALM_SECONDS := 90.0
 
 var autosave_path := ""
 
@@ -33,6 +36,7 @@ func _ready() -> void:
 	EventBus.host_changed.connect(_on_host_changed)
 	EventBus.state_restored.connect(_on_state_restored)
 	ParasiteManager.destination_reached.connect(_on_destination_reached)
+	EventBus.mechanism_output_changed.connect(_on_mechanism_output_changed)
 
 
 ## En el cliente online las reglas corren en el anfitrión: aquí solo se anuncia lo que llega.
@@ -66,6 +70,15 @@ func _on_state_restored() -> void:
 		DreamManager.start_pursuit(FIRST_PURSUIT_SECONDS)
 		EventBus.notification_requested.emit("La cabeza te late a dos ritmos distintos.", 5.0)
 	session_ready.emit()
+
+
+func _on_mechanism_output_changed(id: StringName, active: bool) -> void:
+	if id != Ids.PUZZLE_CORE or not active or not DreamManager.is_pursuit_running() \
+			or GameState.get_value(GameState.FLAGS, CORE_CALMED, false):
+		return
+	GameState.set_value(GameState.FLAGS, CORE_CALMED, true)
+	DreamManager.delay_pursuit(CORE_CALM_SECONDS)
+	EventBus.notification_requested.emit("El zumbido cesa. Lo que llevas dentro se queda quieto, escuchando.", 6.0)
 
 
 func _on_subconscious_caught() -> void:

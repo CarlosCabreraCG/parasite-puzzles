@@ -42,6 +42,14 @@ static func create_component(config: Dictionary) -> Dictionary:
 		component["duration"] = maxf(float(config.get("duration", PuzzleTypes.DEFAULT_TIMER_SECONDS)),
 				_MIN_TIMER_SECONDS)
 		component["elapsed"] = float(config.get("elapsed", 0.0))
+	elif component["type"] == PuzzleTypes.DIAL:
+		var count := PuzzleTypes.SYMBOLS.size()
+		component["value"] = posmod(int(config.get("value", 0)), count)
+		component["code"] = posmod(int(config.get("code", PuzzleTypes.DEFAULT_DIAL_CODE)), count)
+		component["active"] = component["value"] == component["code"]
+	elif component["type"] == PuzzleTypes.SEQUENCER:
+		component["done"] = _to_names(config.get("done", []))
+		component["held"] = _to_names(config.get("held", []))
 	return component
 
 

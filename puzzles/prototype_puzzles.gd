@@ -1,6 +1,6 @@
 class_name PrototypePuzzles
 extends RefCounted
-## Definiciones de los tres mecanismos del prototipo. `label` es el nombre visible en paneles.
+## Definiciones de los mecanismos de la instalación. `label` es el nombre visible en paneles.
 
 
 ## Llamar al iniciar partida y tras EventBus.state_restored: conserva los que ya existan.
@@ -17,6 +17,11 @@ static func get_definitions() -> Dictionary[StringName, Dictionary]:
 		Ids.PUZZLE_POWER: power(),
 		Ids.PUZZLE_SECURITY: security(),
 		Ids.PUZZLE_DECON: decon(),
+		Ids.PUZZLE_OPTICS: optics(),
+		Ids.PUZZLE_WEIGHTS: weights(),
+		Ids.PUZZLE_ARCHIVE: archive(),
+		Ids.PUZZLE_COOLING: cooling(),
+		Ids.PUZZLE_CORE: core(),
 	}
 
 
@@ -90,8 +95,97 @@ static func decon() -> Dictionary:
 			[&"sensor_auth", &"and_door"],
 		],
 		"output": &"and_door",
-		"allowed_types": PuzzleTypes.ALL.duplicate(),
+		"allowed_types": PuzzleTypes.BUILDABLE.duplicate(),
 		"max_components": 12,
 		"locked_components": [&"fuse_power", &"valve_pressure", &"sensor_auth", &"and_door"],
 		"base_difficulty": 2,
+	}
+
+
+## Llevar el haz hasta el receptor girando los espejos y apartando lo que lo tape.
+static func optics() -> Dictionary:
+	return _fixed({
+		&"beam_receiver": {"type": PuzzleTypes.BEAM, "label": "Receptor del haz"},
+		&"relay_output": {"type": PuzzleTypes.RELAY, "label": "Cierre del bioarchivo"},
+	}, [[&"beam_receiver", &"relay_output"]], &"relay_output", 2)
+
+
+## Peso en los dos platos de los extremos y nada en el central.
+static func weights() -> Dictionary:
+	return _fixed({
+		&"plate_north": {"type": PuzzleTypes.PLATE, "label": "Plato norte"},
+		&"plate_middle": {"type": PuzzleTypes.PLATE, "label": "Plato central"},
+		&"plate_south": {"type": PuzzleTypes.PLATE, "label": "Plato sur"},
+		&"balance_pans": {"type": PuzzleTypes.BALANCE, "label": "Balanza"},
+		&"not_middle": {"type": PuzzleTypes.NOT, "label": "Plato central vacío"},
+		&"and_lock": {"type": PuzzleTypes.AND, "label": "Paso al archivo"},
+	}, [
+		[&"plate_north", &"balance_pans"],
+		[&"plate_middle", &"balance_pans"],
+		[&"plate_south", &"balance_pans"],
+		[&"plate_middle", &"not_middle"],
+		[&"balance_pans", &"and_lock"],
+		[&"not_middle", &"and_lock"],
+	], &"and_lock", 2)
+
+
+## Clave de tres símbolos; las pistas están repartidas por la instalación (WorldContent.DOCUMENTS).
+static func archive() -> Dictionary:
+	return _fixed({
+		&"dial_first": {"type": PuzzleTypes.DIAL, "code": 1, "label": "Primera rueda"},
+		&"dial_second": {"type": PuzzleTypes.DIAL, "code": 5, "value": 2, "label": "Segunda rueda"},
+		&"dial_third": {"type": PuzzleTypes.DIAL, "code": 3, "value": 4, "label": "Tercera rueda"},
+		&"and_lock": {"type": PuzzleTypes.AND, "label": "Cerradura del archivo"},
+	}, [
+		[&"dial_first", &"and_lock"],
+		[&"dial_second", &"and_lock"],
+		[&"dial_third", &"and_lock"],
+	], &"and_lock", 3)
+
+
+## Abrir las cuatro válvulas en el orden del procedimiento.
+static func cooling() -> Dictionary:
+	return _fixed({
+		&"valve_intake": {"type": PuzzleTypes.VALVE, "label": "Toma de agua"},
+		&"valve_return": {"type": PuzzleTypes.VALVE, "label": "Retorno"},
+		&"valve_purge": {"type": PuzzleTypes.VALVE, "label": "Purga de vapor"},
+		&"valve_exchanger": {"type": PuzzleTypes.VALVE, "label": "Intercambiador"},
+		&"sequencer_start": {"type": PuzzleTypes.SEQUENCER, "label": "Secuencia de arranque"},
+		&"relay_output": {"type": PuzzleTypes.RELAY, "label": "Caudal al núcleo"},
+	}, [
+		[&"valve_purge", &"sequencer_start"],
+		[&"valve_intake", &"sequencer_start"],
+		[&"valve_exchanger", &"sequencer_start"],
+		[&"valve_return", &"sequencer_start"],
+		[&"sequencer_start", &"relay_output"],
+	], &"relay_output", 3)
+
+
+## Cada barra arrastra a sus vecinas; hay que insertar las cuatro.
+static func core() -> Dictionary:
+	return _fixed({
+		&"rod_1": {"type": PuzzleTypes.SWITCH, "label": "Barra 1"},
+		&"rod_2": {"type": PuzzleTypes.SWITCH, "active": true, "label": "Barra 2"},
+		&"rod_3": {"type": PuzzleTypes.SWITCH, "label": "Barra 3"},
+		&"rod_4": {"type": PuzzleTypes.SWITCH, "label": "Barra 4"},
+		&"gear_a": {"type": PuzzleTypes.GEAR, "label": "Acoplamiento A"},
+		&"gear_b": {"type": PuzzleTypes.GEAR, "label": "Acoplamiento B"},
+		&"gear_c": {"type": PuzzleTypes.GEAR, "label": "Acoplamiento C"},
+		&"and_rods": {"type": PuzzleTypes.AND, "label": "Barras insertadas"},
+	}, [
+		[&"rod_1", &"gear_a"], [&"rod_2", &"gear_a"],
+		[&"rod_2", &"gear_b"], [&"rod_3", &"gear_b"],
+		[&"rod_3", &"gear_c"], [&"rod_4", &"gear_c"],
+		[&"rod_1", &"and_rods"], [&"rod_2", &"and_rods"],
+		[&"rod_3", &"and_rods"], [&"rod_4", &"and_rods"],
+	], &"and_rods", 3)
+
+
+## Mecanismo de la instalación que se resuelve pero no se amplía.
+static func _fixed(components: Dictionary, connections: Array, output: StringName,
+		difficulty: int) -> Dictionary:
+	return {
+		"components": components, "connections": connections, "output": output,
+		"allowed_types": [], "max_components": components.size(),
+		"locked_components": components.keys(), "base_difficulty": difficulty,
 	}

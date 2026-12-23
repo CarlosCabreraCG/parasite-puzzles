@@ -214,8 +214,13 @@ func test_invalid_registration() -> void:
 	check(not FacilityManager.has_door(DOOR), "rechazada")
 
 
-func test_sector_resource() -> void:
-	var sector := load("res://resources/sectors/sector_containment.tres") as SectorData
-	check_eq(sector.id, &"sector_containment", "id")
+func test_every_room_belongs_to_one_sector() -> void:
+	var owners := {}
+	for file in ResourceLoader.list_directory("res://resources/sectors"):
+		var sector := load("res://resources/sectors/" + file) as SectorData
+		check_eq(String(sector.id), file.get_basename(), "id")
+		for room in sector.rooms:
+			check(FacilityLayout.ROOMS.has(room) and not owners.has(room), "%s una vez" % room)
+			owners[room] = sector.id
 	for room: StringName in FacilityLayout.ROOMS:
-		check(room in sector.rooms, "incluye %s" % room)
+		check(owners.has(room), "sector de %s" % room)

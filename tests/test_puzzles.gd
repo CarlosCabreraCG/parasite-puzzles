@@ -42,7 +42,7 @@ func _on_output(id: StringName, active: bool) -> void:
 
 
 func _set_stock(amount: int) -> void:
-	for item: StringName in [Ids.ITEM_FUSE, Ids.ITEM_CABLE, Ids.ITEM_RELAY, Ids.ITEM_KEYCARD]:
+	for item: StringName in [Ids.ITEM_FUSE, Ids.ITEM_CABLE, Ids.ITEM_RELAY, Ids.ITEM_KEYCARD, Ids.ITEM_GEAR]:
 		GameState.set_value(GameState.INVENTORY, item, amount)
 
 
@@ -258,10 +258,12 @@ func test_random_edits_stay_solvable() -> void:
 				done = PuzzleManager.disconnect_components(ID, a, b)
 		if done:
 			accepted += 1
-			var solution := PuzzleEvaluator.find_solution(PuzzleManager.get_mechanism(ID))
-			for source: StringName in solution:
-				PuzzleManager.set_input(ID, source, solution[source])
+			var steps: Variant = PuzzleSolver.find_steps(PuzzleManager.get_mechanism(ID))
+			check(steps != null, "sin solución en el paso %d" % step)
 			PuzzleManager.advance(100.0)
+			for source: StringName in (steps if steps != null else []):
+				PuzzleManager.set_input(ID, source, not PuzzleManager.is_component_active(ID, source))
+				PuzzleManager.advance(100.0)
 			if not PuzzleManager.get_output(ID):
 				check(false, "sin salida en el paso %d" % step)
 				return

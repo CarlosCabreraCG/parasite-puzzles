@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="SectorData" format=3]
+
+[ext_resource type="Script" path="res://core/data/sector_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"sector_research"
+display_name = "Investigación"
+rooms = Array[StringName]([&"room_test", &"room_specimens", &"room_archive"])

@@ -23,7 +23,7 @@ static func has_cycle(mechanism: Dictionary) -> bool:
 
 
 static func is_solvable(mechanism: Dictionary) -> bool:
-	return not PuzzleEvaluator.find_solution(mechanism).is_empty()
+	return PuzzleSolver.is_solvable(mechanism)
 
 
 static func _validate_components(mechanism: Dictionary) -> String:
@@ -58,6 +58,9 @@ static func _validate_connections(mechanism: Dictionary) -> String:
 			return "La conexión usa un componente inexistente."
 		if seen.has(connection):
 			return "Esos componentes ya están conectados."
+		if components[to]["type"] == PuzzleTypes.GEAR \
+				and not components[from]["type"] in PuzzleTypes.GEARED:
+			return "Un engranaje solo mueve interruptores y válvulas."
 		seen[connection] = true
 		outputs[from] = outputs.get(from, 0) + 1
 		inputs[to] = inputs.get(to, 0) + 1

@@ -14,6 +14,7 @@ const CEILING_COLOR := Color(0.6, 0.6, 0.6)
 static func build_room(room_id: StringName, data: Dictionary, openings: Array[Vector3]) -> StaticBody3D:
 	var rect: Rect2 = data["rect"]
 	var color: Color = data["color"]
+	var height: float = data.get("height", FacilityLayout.WALL_HEIGHT)
 	var body := StaticBody3D.new()
 	body.name = room_id
 	body.collision_mask = 0
@@ -21,20 +22,20 @@ static func build_room(room_id: StringName, data: Dictionary, openings: Array[Ve
 	var slab := Vector3(rect.size.x, 0.2, rect.size.y)
 	var floor_at := center + Vector3.DOWN * 0.1
 	add_box(body, "Suelo", slab, floor_at,
-			_tiles_material(color.lerp(Color(0.5, 0.5, 0.5), 0.4).darkened(0.35), floor_at, 1.0))
-	var ceiling_at := center + Vector3.UP * (FacilityLayout.WALL_HEIGHT + 0.1)
+			_tiles_material(color.lerp(Color(0.5, 0.5, 0.5), 0.4).darkened(0.35), floor_at, data.get("tile", 1.0)))
+	var ceiling_at := center + Vector3.UP * (height + 0.1)
 	var ceiling := add_box(body, "Techo", slab, ceiling_at, _tiles_material(CEILING_COLOR, ceiling_at, 0.6))
 	ceiling.add_to_group(CEILING_GROUP)
 	var inset := WALL_THICKNESS * 0.5
 	for z: float in [rect.position.y, rect.end.y]:
 		var line := z + (inset if z == rect.position.y else -inset)
 		_build_wall(body, rect.position.x, rect.end.x, line, false,
-				_offsets_on(openings, z, false), color)
+				_offsets_on(openings, z, false), color, height)
 	for x: float in [rect.position.x, rect.end.x]:
 		var line := x + (inset if x == rect.position.x else -inset)
 		_build_wall(body, rect.position.y, rect.end.y, line, true,
-				_offsets_on(openings, x, true), color)
-	body.add_child(_create_light(center, rect, color))
+				_offsets_on(openings, x, true), color, height)
+	body.add_child(_create_light(center, rect, color, height, data.get("light", 1.6)))
 	return body
 
 
@@ -97,21 +98,21 @@ static func create_label(text: String, position: Vector3, yaw: float) -> Label3D
 
 
 static func _build_wall(body: StaticBody3D, from: float, to: float, line: float, along_z: bool,
-		openings: Array[float], color: Color) -> void:
+		openings: Array[float], color: Color, height: float) -> void:
 	var half := FacilityLayout.DOOR_WIDTH * 0.5
 	var cursor := from
 	for offset in openings:
-		_add_wall_piece(body, cursor, offset - half, line, along_z, 0.0, color)
-		_add_wall_piece(body, offset - half, offset + half, line, along_z, FacilityLayout.DOOR_HEIGHT, color)
+		_add_wall_piece(body, cursor, offset - half, line, along_z, 0.0, color, height)
+		_add_wall_piece(body, offset - half, offset + half, line, along_z, FacilityLayout.DOOR_HEIGHT, color, height)
 		cursor = offset + half
-	_add_wall_piece(body, cursor, to, line, along_z, 0.0, color)
+	_add_wall_piece(body, cursor, to, line, along_z, 0.0, color, height)
 
 
 static func _add_wall_piece(body: StaticBody3D, from: float, to: float, line: float, along_z: bool,
-		bottom: float, color: Color) -> void:
+		bottom: float, color: Color, top: float) -> void:
 	if to - from < 0.01:
 		return
-	var height := FacilityLayout.WALL_HEIGHT - bottom
+	var height := top - bottom
 	var size := Vector3(to - from, height, WALL_THICKNESS)
 	var position := Vector3((from + to) * 0.5, bottom + height * 0.5, line)
 	if along_z:
@@ -133,12 +134,18 @@ static func _offsets_on(openings: Array[Vector3], line: float, along_z: bool) ->
 	return result
 
 
-static func _create_light(center: Vector3, rect: Rect2, color: Color) -> OmniLight3D:
+static func _create_light(center: Vector3, rect: Rect2, color: Color, height: float,
+		energy: float) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.name = "Luz"
-	light.position = center + Vector3.UP * (FacilityLayout.WALL_HEIGHT - 0.4)
+	light.position = center + Vector3.UP * (height - 0.4)
 	light.light_color = color.lerp(Color.WHITE, 0.7)
-	light.light_energy = 1.6
-	light.omni_range = maxf(rect.size.x, rect.size.y) * 0.8 + 2.0
+	light.light_energy = energy
+	light.omni_range = maxf(maxf(rect.size.x, rect.size.y) * 0.8 + 2.0, height + 4.0)
+	# Las salas lejanas no gastan sombras: siempre hay una puerta de por medio.
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 24.0
+	light.distance_fade_shadow = 18.0
+	light.distance_fade_length = 6.0
 	light.shadow_enabled = true
 	return light

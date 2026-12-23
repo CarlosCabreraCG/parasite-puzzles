@@ -10,7 +10,7 @@ signal host_lost(message: String)
 
 enum Mode { OFFLINE, HOST, CLIENT }
 
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const DEFAULT_PORT := 24560
 const MIN_PORT := 1024
 const MAX_PORT := 65535

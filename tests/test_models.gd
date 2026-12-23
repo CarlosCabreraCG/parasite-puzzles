@@ -4,6 +4,9 @@ extends TestCase
 const FOLDER := "res://assets/models/"
 const MAX_TRIANGLES := 2000
 const FIGURE_MAX_TRIANGLES := 8000
+## Piezas únicas que dominan su sala.
+const LANDMARKS: Array[String] = ["analyzer", "reactor_core"]
+const LANDMARK_MAX_TRIANGLES := 3500
 const SIZE_TOLERANCE := 0.02
 ## Medidas en metros, con los ejes de Godot.
 const SIZES := {
@@ -38,6 +41,30 @@ const SIZES := {
 	"workstation": Vector3(0.528, 0.451, 0.36),
 	"glassware": Vector3(0.497, 0.156, 0.222),
 	"centrifuge": Vector3(0.357, 0.478, 0.478),
+	"symbol_dial": Vector3(0.274, 0.302, 0.042),
+	"dial_ring": Vector3(0.250, 0.250, 0.043),
+	"gear": Vector3(0.184, 0.052, 0.181),
+	"mirror_base": Vector3(0.474, 0.160, 0.474),
+	"light_mirror": Vector3(0.442, 1.060, 0.150),
+	"light_emitter": Vector3(0.360, 0.585, 0.370),
+	"light_receiver": Vector3(0.360, 0.615, 0.360),
+	"pressure_plate": Vector3(0.940, 0.044, 0.940),
+	"analyzer": Vector3(2.981, 3.200, 2.981),
+	"control_desk": Vector3(1.100, 0.240, 0.360),
+	"server_rack": Vector3(0.800, 2.100, 0.695),
+	"whiteboard": Vector3(1.700, 1.010, 0.106),
+	"archive_cabinet": Vector3(1.500, 2.000, 0.541),
+	"stele": Vector3(1.100, 2.300, 0.600),
+	"coolant_tank": Vector3(1.590, 3.506, 1.612),
+	"pump": Vector3(1.200, 1.100, 0.800),
+	"reactor_core": Vector3(2.787, 4.600, 2.787),
+	"rail_track": Vector3(1.300, 0.035, 4.000),
+	"rail_cart": Vector3(1.330, 1.108, 1.820),
+	"vending_machine": Vector3(1.000, 1.940, 0.782),
+	"kitchenette": Vector3(2.400, 1.270, 0.600),
+	"mess_table": Vector3(0.994, 0.850, 0.994),
+	"sofa": Vector3(2.000, 0.805, 0.865),
+	"specimen_tank": Vector3(0.990, 2.632, 1.015),
 	"parasite": Vector3(4.162, 3.262, 4.208),
 }
 
@@ -148,6 +175,8 @@ func _check_model(id: String, model: Node3D) -> void:
 	check(bounds.size.distance_to(expected) < SIZE_TOLERANCE,
 			"%s mide %s, no %s" % [id, bounds.size, expected])
 	var limit := FIGURE_MAX_TRIANGLES if id in ["parasite", "scientist"] else MAX_TRIANGLES
+	if id in LANDMARKS:
+		limit = LANDMARK_MAX_TRIANGLES
 	check(triangles > 0 and triangles <= limit, "%s: %d triángulos" % [id, triangles])
 
 

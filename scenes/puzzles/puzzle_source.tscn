@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://assets/models/fuse_socket.glb" id="fuse_socket"]
 [ext_resource type="PackedScene" path="res://assets/models/fuse.glb" id="fuse"]
 [ext_resource type="PackedScene" path="res://assets/models/card_reader.glb" id="card_reader"]
+[ext_resource type="PackedScene" path="res://assets/models/symbol_dial.glb" id="symbol_dial"]
+[ext_resource type="PackedScene" path="res://assets/models/dial_ring.glb" id="dial_ring"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(0.4, 0.5, 0.25)
@@ -50,6 +52,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.03)
 
 [node name="Reader" parent="." instance=ExtResource("card_reader")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.06)
+
+[node name="Dial" parent="." instance=ExtResource("symbol_dial")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, 0.06)
+
+[node name="Ring" parent="Dial" instance=ExtResource("dial_ring")]
 
 [node name="Label" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.2, 0.06)

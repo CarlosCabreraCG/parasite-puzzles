@@ -17,6 +17,22 @@ const MODELS := {
 	&"workstation": [preload("res://assets/models/workstation.glb"), Vector3.ZERO],
 	&"glassware": [preload("res://assets/models/glassware.glb"), Vector3.ZERO],
 	&"centrifuge": [preload("res://assets/models/centrifuge.glb"), Vector3.ZERO],
+	&"analyzer": [preload("res://assets/models/analyzer.glb"), Vector3.ZERO],
+	&"control_desk": [preload("res://assets/models/control_desk.glb"), Vector3.ZERO],
+	&"server_rack": [preload("res://assets/models/server_rack.glb"), Vector3(0.8, 2.1, 0.7)],
+	&"specimen_tank": [preload("res://assets/models/specimen_tank.glb"), Vector3(1.0, 2.6, 1.0)],
+	&"reactor_core": [preload("res://assets/models/reactor_core.glb"), Vector3(2.8, 4.6, 2.8)],
+	&"coolant_tank": [preload("res://assets/models/coolant_tank.glb"), Vector3(1.6, 3.4, 1.6)],
+	&"pump": [preload("res://assets/models/pump.glb"), Vector3(1.2, 1.1, 0.8)],
+	&"vending_machine": [preload("res://assets/models/vending_machine.glb"), Vector3(1.0, 1.95, 0.8)],
+	&"kitchenette": [preload("res://assets/models/kitchenette.glb"), Vector3(2.4, 0.9, 0.6)],
+	&"mess_table": [preload("res://assets/models/mess_table.glb"), Vector3(1.0, 0.76, 1.0)],
+	&"sofa": [preload("res://assets/models/sofa.glb"), Vector3(2.0, 0.8, 0.85)],
+	&"archive_cabinet": [preload("res://assets/models/archive_cabinet.glb"), Vector3(1.5, 2.0, 0.5)],
+	&"stele": [preload("res://assets/models/stele.glb"), Vector3(1.1, 2.3, 0.6)],
+	&"rail_track": [preload("res://assets/models/rail_track.glb"), Vector3.ZERO],
+	&"rail_cart": [preload("res://assets/models/rail_cart.glb"), Vector3(1.3, 1.15, 1.8)],
+	&"whiteboard": [preload("res://assets/models/whiteboard.glb"), Vector3.ZERO],
 }
 ## [modelo, posición, yaw]: el frente (+Z) mira hacia la sala. Los muebles dejan libres las puertas,
 ## el centro de cada habitación y el sitio desde el que se usa cada marcador. Las tuberías van a
@@ -31,7 +47,7 @@ const FURNITURE := {
 		[&"glassware", Vector3(-9.45, 0.9, -6.35), 90.0],
 		[&"glassware", Vector3(-6.0, 0.9, -9.27), 0.0],
 		[&"chair", Vector3(-8.45, 0, -7.1), -75.0],
-		[&"chair", Vector3(-2.7, 0, -8.8), 215.0],
+		[&"chair", Vector3(-2.9, 0, -7.4), 215.0],
 		[&"shelf", Vector3(-0.35, 0, -5.6), -90.0],
 		[&"shelf", Vector3(-0.35, 0, -4.0), -90.0],
 		[&"pipe_run", Vector3(-9.9, 2.86, -5.5), 90.0],
@@ -57,7 +73,7 @@ const FURNITURE := {
 	Ids.ROOM_SECURITY: [
 		[&"workstation", Vector3(1.5, 0.9, 7.2), 180.0],
 		[&"workstation", Vector3(2.5, 0.9, 7.2), 180.0],
-		[&"chair", Vector3(-0.2, 0, 6.6), 60.0],
+		[&"chair", Vector3(3.9, 0, 5.3), 160.0],
 		[&"shelf", Vector3(-0.5, 0, 1.85), 0.0],
 		[&"pipe_run", Vector3(2, 2.86, 7.4), 180.0],
 	],
@@ -67,12 +83,102 @@ const FURNITURE := {
 		[&"containment_chamber", Vector3(18.95, 0, -2.25), -30.0],
 		[&"pipe_run", Vector3(17, 2.86, 2.9), 180.0],
 	],
+	Ids.ROOM_TEST: [
+		[&"analyzer", Vector3(-15, 6, 0), 0.0],
+		[&"control_desk", Vector3(-19.6, 0.9, 1.4), 90.0],
+		[&"server_rack", Vector3(-10.5, 0, 4.4), -90.0],
+		[&"server_rack", Vector3(-19.5, 0, 4.4), 90.0],
+		[&"electrical_cabinet", Vector3(-17.6, 0, -4.72), 0.0],
+		[&"whiteboard", Vector3(-10.1, 1.5, 2.4), -90.0],
+		[&"pipe_run", Vector3(-19.9, 4.2, -2), 90.0],
+		[&"pipe_run", Vector3(-19.9, 4.2, 2.2), 90.0],
+		[&"pipe_run", Vector3(-10.1, 4.2, 0), -90.0],
+	],
+	Ids.ROOM_SPECIMENS: [
+		[&"specimen_tank", Vector3(-19.3, 0, -7.0), 90.0],
+		[&"specimen_tank", Vector3(-19.3, 0, -9.0), 75.0],
+		[&"specimen_tank", Vector3(-19.3, 0, -11.0), 100.0],
+		[&"specimen_tank", Vector3(-16.4, 0, -12.35), 0.0],
+		[&"microscope", Vector3(-13.9, 0.9, -12.65), 0.0],
+		[&"glassware", Vector3(-12.9, 0.9, -12.68), 0.0],
+		[&"shelf", Vector3(-10.35, 0, -8.7), -90.0],
+		[&"pipe_run", Vector3(-19.9, 2.86, -9), 90.0],
+	],
+	Ids.ROOM_ARCHIVE: [
+		[&"archive_cabinet", Vector3(-9.0, 0, -17.15), 0.0],
+		[&"archive_cabinet", Vector3(-7.4, 0, -17.15), 0.0],
+		[&"archive_cabinet", Vector3(-5.8, 0, -17.15), 0.0],
+		[&"archive_cabinet", Vector3(-7.9, 0, -14.75), 180.0],
+		[&"archive_cabinet", Vector3(-6.4, 0, -14.75), 180.0],
+		[&"archive_cabinet", Vector3(-7.9, 0, -14.2), 0.0],
+		[&"archive_cabinet", Vector3(-6.4, 0, -14.2), 0.0],
+		[&"archive_cabinet", Vector3(-6.2, 0, -9.85), 180.0],
+		[&"archive_cabinet", Vector3(-4.6, 0, -9.85), 180.0],
+		[&"stele", Vector3(-2.2, 0, -16.7), 0.0],
+		[&"workstation", Vector3(1.6, 0.9, -12.95), -90.0],
+		[&"chair", Vector3(0.2, 0, -15.4), 60.0],
+	],
+	Ids.ROOM_COOLING: [
+		[&"coolant_tank", Vector3(-19.0, 0, 7.4), 90.0],
+		[&"coolant_tank", Vector3(-19.0, 0, 9.6), 90.0],
+		[&"pump", Vector3(-10.6, 0, 7.6), -90.0],
+		[&"pump", Vector3(-10.6, 0, 9.6), -90.0],
+		[&"pipe_run", Vector3(-17.5, 2.86, 12.9), 180.0],
+		[&"pipe_run", Vector3(-12.8, 2.86, 12.9), 180.0],
+		[&"pipe_run", Vector3(-10.1, 2.0, 8.6), -90.0],
+		[&"pipe_run", Vector3(-19.9, 3.8, 8.5), 90.0],
+	],
+	Ids.ROOM_TUNNEL: [
+		[&"rail_track", Vector3(8, 0, 4.6), 0.0],
+		[&"rail_track", Vector3(8, 0, 8.6), 0.0],
+		[&"rail_track", Vector3(8, 0, 11.45), 0.0],
+		[&"rail_cart", Vector3(8, 0, 12.5), 0.0],
+		[&"pipe_run", Vector3(6.1, 2.86, 5), 90.0],
+		[&"pipe_run", Vector3(6.1, 2.86, 9), 90.0],
+		[&"pipe_run", Vector3(9.9, 2.86, 4.5), -90.0],
+		[&"electrical_cabinet", Vector3(9.72, 0, 6.0), -90.0],
+	],
+	Ids.ROOM_CORE: [
+		[&"reactor_core", Vector3(15, 0, 8.5), 0.0],
+		[&"coolant_tank", Vector3(18.9, 0, 12.4), -90.0],
+		[&"coolant_tank", Vector3(11.2, 0, 12.4), 90.0],
+		[&"server_rack", Vector3(19.5, 0, 5.0), -90.0],
+		[&"server_rack", Vector3(19.5, 0, 6.0), -90.0],
+		[&"workstation", Vector3(16.3, 0.9, 13.2), 180.0],
+		[&"pipe_run", Vector3(19.9, 3.6, 8.5), -90.0],
+		[&"pipe_run", Vector3(15, 4.4, 3.6), 0.0],
+		[&"pipe_run", Vector3(15, 4.4, 13.4), 180.0],
+	],
+	Ids.ROOM_BREAK: [
+		[&"vending_machine", Vector3(-1.5, 0, 10.2), 90.0],
+		[&"vending_machine", Vector3(-1.5, 0, 11.3), 90.0],
+		[&"kitchenette", Vector3(1.0, 0, 13.1), 180.0],
+		[&"mess_table", Vector3(4.2, 0, 8.9), 0.0],
+		[&"chair", Vector3(4.9, 0, 9.4), -120.0],
+		[&"chair", Vector3(3.4, 0, 8.4), 60.0],
+		[&"sofa", Vector3(4.6, 0, 13.0), 180.0],
+		[&"whiteboard", Vector3(2.4, 1.5, 7.6), 0.0],
+	],
 }
+## Cuelgan junto a la luz de la sala: con sombra la taparían entera.
+const SHADOWLESS: Array[StringName] = [&"analyzer"]
+## Luces de ambiente sin sombra: [posición, color, energía, alcance].
+const GLOWS := [
+	[Vector3(15, 2.1, 8.5), Color(1.0, 0.45, 0.2), 2.6, 7.5],
+	[Vector3(-18.3, 1.3, -9), Color(0.3, 1.0, 0.5), 1.3, 5.0],
+	[Vector3(-2.2, 1.4, -15.9), Color(1.0, 0.45, 0.2), 0.8, 3.0],
+	[Vector3(-15, 2.6, 0), Color(0.6, 0.75, 1.0), 0.8, 7.0],
+]
 const LAMPS: Array[Vector3] = [
 	Vector3(-6.6, 3, 0), Vector3(0, 3, 0), Vector3(6.6, 3, 0),
 	Vector3(-7.2, 3, -5.5), Vector3(-2.8, 3, -5.5), Vector3(2.4, 3, -4.5), Vector3(5.6, 3, -4.5),
 	Vector3(-7.6, 3, 4.5), Vector3(-4.4, 3, 4.5), Vector3(0.4, 3, 4.5), Vector3(3.6, 3, 4.5),
 	Vector3(12, 3, 0), Vector3(17, 3, 0),
+	Vector3(-18, 6, -3), Vector3(-12, 6, -3), Vector3(-18, 6, 3), Vector3(-12, 6, 3),
+	Vector3(-15, 3, -7), Vector3(-15, 3, -11), Vector3(-7.2, 3, -12.2), Vector3(-7.2, 3, -16), Vector3(-1, 3, -13.5),
+	Vector3(-17.5, 4.5, 9), Vector3(-12.5, 4.5, 9), Vector3(8, 3.6, 4), Vector3(8, 3.6, 10),
+	Vector3(12, 7, 5.5), Vector3(18, 7, 5.5), Vector3(12, 7, 11.5), Vector3(18, 7, 11.5),
+	Vector3(0.5, 3, 10.5), Vector3(4, 3, 10.5),
 ]
 
 var _doors: Dictionary = {}
@@ -134,11 +240,22 @@ func _build_rooms() -> void:
 			if room_id in door["rooms"]:
 				openings.append(door["position"])
 		var body := RoomBuilder.build_room(room_id, FacilityLayout.ROOMS[room_id], openings)
-		_add_table(body, room_id)
+		if FacilityLayout.TABLES.has(room_id):
+			_add_table(body, room_id)
 		for data: Array in FURNITURE.get(room_id, []):
 			var model: Array = MODELS[data[0]]
-			RoomBuilder.add_model(body, data[0], model[0], model[1], data[1], data[2])
+			var node := RoomBuilder.add_model(body, data[0], model[0], model[1], data[1], data[2])
+			if data[0] in SHADOWLESS:
+				for mesh: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+					mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		rooms.add_child(body)
+	for data: Array in GLOWS:
+		var glow := OmniLight3D.new()
+		glow.position = data[0]
+		glow.light_color = data[1]
+		glow.light_energy = data[2]
+		glow.omni_range = data[3]
+		rooms.add_child(glow)
 	for at in LAMPS:
 		var lamp := LAMP_MODEL.instantiate() as Node3D
 		lamp.position = at
