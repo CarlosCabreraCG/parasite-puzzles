@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://facility/door.gd" id="1"]
+[ext_resource type="Script" path="res://core/interactable.gd" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="leaf_mat"]
+albedo_color = Color(0.32, 0.36, 0.42, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="BoxMesh" id="leaf_mesh"]
+material = SubResource("leaf_mat")
+size = Vector3(1.4, 2.2, 0.08)
+
+[sub_resource type="BoxShape3D" id="blocker_shape"]
+size = Vector3(1.4, 2.2, 0.16)
+
+[sub_resource type="StandardMaterial3D" id="panel_mat"]
+albedo_color = Color(0.15, 0.2, 0.28, 1)
+
+[sub_resource type="BoxMesh" id="panel_mesh"]
+material = SubResource("panel_mat")
+size = Vector3(0.22, 0.3, 0.06)
+
+[sub_resource type="BoxShape3D" id="panel_shape"]
+size = Vector3(0.22, 0.3, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="lever_mat"]
+albedo_color = Color(0.9, 0.45, 0.05, 1)
+
+[sub_resource type="BoxMesh" id="lever_mesh"]
+material = SubResource("lever_mat")
+size = Vector3(0.12, 0.4, 0.1)
+
+[sub_resource type="BoxShape3D" id="lever_shape"]
+size = Vector3(0.2, 0.44, 0.1)
+
+[sub_resource type="BoxMesh" id="light_mesh"]
+size = Vector3(0.6, 0.08, 0.05)
+
+[node name="Door" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Leaf" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("leaf_mesh")
+
+[node name="Blocker" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Shape" type="CollisionShape3D" parent="Blocker"]
+shape = SubResource("blocker_shape")
+
+[node name="Interactable" type="Node3D" parent="Blocker"]
+script = ExtResource("2")
+
+[node name="PanelFront" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 1.3, 0.13)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="PanelFront"]
+mesh = SubResource("panel_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="PanelFront"]
+shape = SubResource("panel_shape")
+
+[node name="Interactable" type="Node3D" parent="PanelFront"]
+script = ExtResource("2")
+
+[node name="PanelBack" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.05, 1.3, -0.13)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="PanelBack"]
+mesh = SubResource("panel_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="PanelBack"]
+shape = SubResource("panel_shape")
+
+[node name="Interactable" type="Node3D" parent="PanelBack"]
+script = ExtResource("2")
+
+[node name="Lever" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.05, 1.3, -0.15)
+collision_layer = 5
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Lever"]
+mesh = SubResource("lever_mesh")
+
+[node name="Shape" type="CollisionShape3D" parent="Lever"]
+shape = SubResource("lever_shape")
+
+[node name="Interactable" type="Node3D" parent="Lever"]
+script = ExtResource("2")
+
+[node name="LightFront" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.32, 0.12)
+mesh = SubResource("light_mesh")
+
+[node name="LightBack" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.32, -0.12)
+mesh = SubResource("light_mesh")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0)
+light_energy = 0.4
+omni_range = 2.5
