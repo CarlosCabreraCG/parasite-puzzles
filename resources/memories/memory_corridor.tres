@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MemoryData" format=3]
+
+[ext_resource type="Script" path="res://core/data/memory_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"memory_corridor"
+kind = 0
+title = "El pasillo"
+text = "Lo has recorrido tantas veces que tus pies cuentan los pasos sin ti. Todas las habitaciones respiran hacia este pasillo. Ahora yo también cuento."

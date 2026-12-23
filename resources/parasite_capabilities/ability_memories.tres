@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ParasiteAbilityData" format=3]
+
+[ext_resource type="Script" path="res://core/data/parasite_ability_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ability_memories"
+display_name = "Voz prestada"
+description = "Empezaste a recordar algo y yo llegué antes al final. Ya no hace falta que me cuentes cómo funcionan las cosas."
+required_memories = Array[StringName]([&"memory_name", &"memory_inventory"])
+max_difficulty = 3
