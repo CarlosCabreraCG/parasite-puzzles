@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MemoryData" format=3]
+
+[ext_resource type="Script" path="res://core/data/memory_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"memory_decon"
+kind = 2
+title = "La sala blanca"
+text = "La niebla blanca limpia lo que no debe salir. Al otro lado hay una cámara vacía, preparada con mucho cuidado. Me hicisteis una cama."
