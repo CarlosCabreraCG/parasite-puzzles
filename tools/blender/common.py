@@ -76,10 +76,14 @@ def turn(x=0, y=0, z=0):
 
 
 class Part:
-    """Una malla con varios materiales; cada parte exportada es un nodo."""
+    """Una malla con varios materiales; cada parte exportada es un nodo.
 
-    def __init__(self, name="Mesh", origin=(0, 0, 0), wear=0.16):
+    Con `parent` (otra Part de la misma llamada a save) cuelga de su nodo y gira con él.
+    """
+
+    def __init__(self, name="Mesh", origin=(0, 0, 0), wear=0.16, parent=None):
         self.name = name
+        self.parent = parent
         self.origin = Vector(origin)
         self.wear = wear
         self.verts, self.faces, self.looks = [], [], []
@@ -235,8 +239,12 @@ def save(name, *parts, smooth_angle=40.0):
     for old in list(bpy.data.objects):
         bpy.data.objects.remove(old, do_unlink=True)
     triangles = 0
-    for part in parts:
-        mesh = part.build(smooth_angle).data
+    built = {part: part.build(smooth_angle) for part in parts}
+    for part, thing in built.items():
+        if part.parent:
+            thing.parent = built[part.parent]
+            thing.location = TO_BLENDER @ (part.origin - part.parent.origin)
+        mesh = thing.data
         mesh.calc_loop_triangles()
         triangles += len(mesh.loop_triangles)
     os.makedirs(MODELS, exist_ok=True)

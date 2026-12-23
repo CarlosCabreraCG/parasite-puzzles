@@ -11,6 +11,7 @@ const BEACON_SIZE := Vector3(0.12, 30.0, 0.12)
 var hunt: DreamHunt = SessionManager.hunt
 
 var _shown_angle := 0.0
+var _stride := 0.0
 var _bodies: Dictionary[Vector2, StaticBody3D] = {}
 var _barrier := DreamShapes.material(Color(0.75, 0.35, 0.3), 0.6)
 
@@ -35,8 +36,8 @@ func _advance(delta: float) -> void:
 	if hunt.distracted:
 		_scientist.rotate_y(0.9)
 	var pace := 0.35 if hunt.distracted else 1.0
-	for i in _legs.size():
-		_legs[i].rotation.x = sin(_time * 12.0 * pace + PI * i) * 0.6 * pace
+	_stride += delta * 12.0 * pace
+	_figure.pose_run(_stride, pace)
 	_refresh_obstacles()
 	_keep_on_track()
 

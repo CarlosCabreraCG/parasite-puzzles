@@ -23,6 +23,7 @@ Leer junto con `brief.md`. Este documento manda sobre los contratos entre módul
 - Ids compartidos en `core/ids.gd`. Tipos estáticos siempre. Textos de juego en español.
 - Sin dependencias externas. Modelos propios en `assets/models/`, generados con `tools/blender/`; las
   colisiones son primitivas. Escenas instanciables por separado.
+- `ScientistFigure` anima por código las piezas de `scientist.glb` (cuerpo poseído y falso científico).
 
 ## Propiedad de carpetas
 | Módulo | Carpetas | Autoload |

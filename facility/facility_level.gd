@@ -13,13 +13,23 @@ const MODELS := {
 	&"electrical_cabinet": [preload("res://assets/models/electrical_cabinet.glb"), Vector3(0.8, 1.9, 0.35)],
 	&"containment_chamber": [preload("res://assets/models/containment_chamber.glb"), Vector3(1.2, 2.5, 1.2)],
 	&"pipe_run": [preload("res://assets/models/pipe_run.glb"), Vector3.ZERO],
+	&"microscope": [preload("res://assets/models/microscope.glb"), Vector3.ZERO],
+	&"workstation": [preload("res://assets/models/workstation.glb"), Vector3.ZERO],
+	&"glassware": [preload("res://assets/models/glassware.glb"), Vector3.ZERO],
+	&"centrifuge": [preload("res://assets/models/centrifuge.glb"), Vector3.ZERO],
 }
 ## [modelo, posición, yaw]: el frente (+Z) mira hacia la sala. Los muebles dejan libres las puertas,
 ## el centro de cada habitación y el sitio desde el que se usa cada marcador. Las tuberías van a
-## 2,86 m, fuera del alcance de cualquier cuerpo, y por eso no chocan.
+## 2,86 m, fuera del alcance de cualquier cuerpo, y por eso no chocan. El instrumental tampoco choca:
+## va sobre las mesas y apartado de los objetos que se recogen.
 const FURNITURE := {
 	Ids.ROOM_LAB: [
 		[&"lab_table", Vector3(-9.45, 0, -7.35), 90.0],
+		[&"workstation", Vector3(-9.55, 0.9, -7.2), 90.0],
+		[&"microscope", Vector3(-9.45, 0.9, -8.0), 90.0],
+		[&"centrifuge", Vector3(-9.5, 0.9, -8.6), 90.0],
+		[&"glassware", Vector3(-9.45, 0.9, -6.35), 90.0],
+		[&"glassware", Vector3(-6.0, 0.9, -9.27), 0.0],
 		[&"chair", Vector3(-8.45, 0, -7.1), -75.0],
 		[&"chair", Vector3(-2.7, 0, -8.8), 215.0],
 		[&"shelf", Vector3(-0.35, 0, -5.6), -90.0],
@@ -45,11 +55,15 @@ const FURNITURE := {
 		[&"pipe_run", Vector3(-6, 2.86, 7.4), 180.0],
 	],
 	Ids.ROOM_SECURITY: [
+		[&"workstation", Vector3(1.5, 0.9, 7.2), 180.0],
+		[&"workstation", Vector3(2.5, 0.9, 7.2), 180.0],
 		[&"chair", Vector3(-0.2, 0, 6.6), 60.0],
 		[&"shelf", Vector3(-0.5, 0, 1.85), 0.0],
 		[&"pipe_run", Vector3(2, 2.86, 7.4), 180.0],
 	],
 	Ids.ROOM_ISOLATION: [
+		[&"microscope", Vector3(19.65, 0.9, -0.5), -90.0],
+		[&"glassware", Vector3(19.65, 0.9, 0.5), -90.0],
 		[&"containment_chamber", Vector3(18.95, 0, -2.25), -30.0],
 		[&"pipe_run", Vector3(17, 2.86, 2.9), 180.0],
 	],

@@ -15,7 +15,7 @@ const RUN_SPEED := 5.0
 
 var _parasite: ParasiteForm
 var _scientist: Node3D
-var _legs: Array[Node3D] = []
+var _figure: ScientistFigure
 var _vision_camera: Camera3D
 var _previous_camera: Camera3D
 var _distance := 0.0
@@ -73,19 +73,11 @@ func _build() -> void:
 func _build_scientist() -> void:
 	_scientist = Node3D.new()
 	add_child(_scientist)
-	var coat := DreamShapes.material(Color(0.9, 0.93, 1.0), 0.3)
-	var skin := DreamShapes.material(Color(0.8, 0.62, 0.5))
-	var trousers := DreamShapes.material(Color(0.15, 0.16, 0.22))
-	DreamShapes.limb(_scientist, Vector3(0, 0.7, 0), Vector3(0, 1.5, 0), 0.34, 0.24, coat)
-	DreamShapes.sphere(_scientist, Vector3(0, 1.75, 0), 0.2, skin)
-	for side: float in [-1.0, 1.0]:
-		DreamShapes.limb(_scientist, Vector3(side * 0.28, 1.4, 0), Vector3(side * 0.42, 0.9, -0.2),
-				0.08, 0.06, coat)
-		var hip := Node3D.new()
-		hip.position = Vector3(side * 0.13, 0.75, 0)
-		_scientist.add_child(hip)
-		DreamShapes.limb(hip, Vector3(0, -0.75, 0), Vector3.ZERO, 0.07, 0.09, trousers)
-		_legs.append(hip)
+	_figure = ScientistFigure.new()
+	# El modelo mira a +Z y los corredores avanzan hacia -Z.
+	_figure.rotation.y = PI
+	_scientist.add_child(_figure)
+	_figure.make_spectral(Color(0.7, 0.85, 1.0, 0.22))
 	DreamShapes.light(_scientist, Vector3(0, 3, 0), Color(0.7, 0.85, 1.0), 8.0)
 
 
@@ -105,8 +97,7 @@ func _update_view(delta: float) -> void:
 	_set_runner(_scientist, _distance)
 	if _distracted:
 		_scientist.rotate_y(0.9)
-	for i in _legs.size():
-		_legs[i].rotation.x = sin(_distance * 2.5 + PI * i) * 0.6 * pace
+	_figure.pose_run(_distance * 2.5, pace)
 	_set_runner(_parasite, _distance - get_gap())
 	var eye := _on_track(_distance - get_gap() - 3.0) * 1.4 + Vector3.UP * 3.5
 	var target := (_scientist.position + _parasite.position) * 0.5 + Vector3.UP * 1.2

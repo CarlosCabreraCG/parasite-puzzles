@@ -3,7 +3,7 @@ extends TestCase
 
 const FOLDER := "res://assets/models/"
 const MAX_TRIANGLES := 2000
-const PARASITE_MAX_TRIANGLES := 8000
+const FIGURE_MAX_TRIANGLES := 8000
 const SIZE_TOLERANCE := 0.02
 ## Medidas en metros, con los ejes de Godot.
 const SIZES := {
@@ -33,7 +33,11 @@ const SIZES := {
 	"containment_chamber": Vector3(1.2, 2.5, 1.211),
 	"pipe_run": Vector3(4.11, 0.34, 0.17),
 	"ceiling_lamp": Vector3(1.2, 0.09, 0.32),
-	"scientist": Vector3(0.700, 1.766, 0.400),
+	"scientist": Vector3(0.587, 1.759, 0.372),
+	"microscope": Vector3(0.18, 0.424, 0.25),
+	"workstation": Vector3(0.528, 0.451, 0.36),
+	"glassware": Vector3(0.497, 0.156, 0.222),
+	"centrifuge": Vector3(0.357, 0.478, 0.478),
 	"parasite": Vector3(4.162, 3.262, 4.208),
 }
 
@@ -74,6 +78,25 @@ func test_parasite_form_shows_its_states() -> void:
 	form._process(0.0)
 	check(core.position.is_equal_approx(rest) and absf(ribs.rotation.y) < 0.1, "vuelve a replegarse")
 	form.free()
+
+
+## ScientistFigure anima estas piezas por nombre.
+func test_scientist_figure_runs_and_idles() -> void:
+	var figure := ScientistFigure.new()
+	add_child(figure)
+	var model := figure.get_child(0)
+	var left := model.get_node("ThighL") as Node3D
+	var right := model.get_node("ThighR") as Node3D
+	figure.pose_run(PI / 2.0, 1.0)
+	check(left.rotation.x < -0.5 and right.rotation.x > 0.3, "una pierna delante y otra detrás")
+	figure.pose_run(-PI / 2.0, 1.0)
+	check(left.rotation.x > 0.3 and right.rotation.x < -0.5, "se alternan")
+	check((model.get_node("Body/Infection") as Node3D).visible, "el cuerpo poseído lleva raíces")
+	figure.pose_possessed(1.0)
+	check(absf(left.rotation.x) < 0.2, "de pie al reposar")
+	figure.make_spectral(Color(1, 1, 1, 0.2))
+	check(not (model.get_node("Body/Infection") as Node3D).visible, "el falso científico no")
+	figure.free()
 
 
 ## El mobiliario no invade los sitios desde los que se usa cada marcador, las puertas ni los centros.
@@ -124,7 +147,7 @@ func _check_model(id: String, model: Node3D) -> void:
 	var expected: Vector3 = SIZES[id]
 	check(bounds.size.distance_to(expected) < SIZE_TOLERANCE,
 			"%s mide %s, no %s" % [id, bounds.size, expected])
-	var limit := PARASITE_MAX_TRIANGLES if id == "parasite" else MAX_TRIANGLES
+	var limit := FIGURE_MAX_TRIANGLES if id in ["parasite", "scientist"] else MAX_TRIANGLES
 	check(triangles > 0 and triangles <= limit, "%s: %d triángulos" % [id, triangles])
 
 
