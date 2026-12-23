@@ -24,6 +24,14 @@ const SIZES := {
 	"keycard": Vector3(0.18, 0.012, 0.189),
 	"document": Vector3(0.24, 0.037, 0.32),
 	"crate": Vector3(0.6, 0.6, 0.6),
+	"lab_table": Vector3(3.2, 0.9, 0.804),
+	"narrow_table": Vector3(1.5, 0.9, 0.404),
+	"chair": Vector3(0.537, 0.947, 0.575),
+	"shelf": Vector3(1.63, 2.0, 0.45),
+	"electrical_cabinet": Vector3(0.804, 3.0, 0.368),
+	"containment_chamber": Vector3(1.2, 2.5, 1.211),
+	"pipe_run": Vector3(4.11, 0.34, 0.17),
+	"ceiling_lamp": Vector3(1.2, 0.09, 0.32),
 }
 
 
@@ -44,6 +52,39 @@ func test_every_model_has_expected_size_and_triangles() -> void:
 		_check_model(id, model)
 		model.free()
 	check_eq(found, SIZES.size(), "modelos presentes")
+
+
+## El mobiliario no invade los sitios desde los que se usa cada marcador, las puertas ni los centros.
+func test_furniture_leaves_room_to_stand() -> void:
+	var level := (load("res://scenes/facility/facility_level.tscn") as PackedScene).instantiate() as FacilityLevel
+	add_child(level)
+	for _i in 3:
+		await get_tree().physics_frame
+	var spots := {}
+	for room: StringName in FacilityLayout.ROOMS:
+		spots[room] = level.get_room_center(room)
+		for marker_name in level.get_marker_names(room):
+			var marker := level.get_marker(marker_name)
+			var spot := marker.global_position
+			# Las cajas se colocan en su marcador; lo demás se usa desde delante.
+			spot += Vector3.ZERO if marker_name.begins_with("crate_") else marker.global_basis.z * 0.9
+			spots[marker_name] = Vector3(spot.x, 0, spot.z)
+	for door: StringName in FacilityLayout.DOORS:
+		for side: float in [-0.7, 0.7]:
+			spots["%s %s" % [door, side]] = level.get_door(door).to_global(Vector3(0, 0, side))
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.36
+	capsule.height = 1.8
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	for spot_name: Variant in spots:
+		query.transform.origin = spots[spot_name] + Vector3.UP * 0.95
+		var hits := level.get_world_3d().direct_space_state.intersect_shape(query, 1)
+		check(hits.is_empty(), "sitio libre en %s" % spot_name)
+	level.free()
+	for door: StringName in FacilityLayout.DOORS:
+		FacilityManager.unregister_door(door)
 
 
 func _check_model(id: String, model: Node3D) -> void:
