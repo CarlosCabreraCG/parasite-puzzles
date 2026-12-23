@@ -24,12 +24,24 @@ var autosave_path := ""
 
 
 func _ready() -> void:
+	if GameState.read_only:
+		_follow_remote()
+		return
 	EventBus.subconscious_caught.connect(_on_subconscious_caught)
 	EventBus.dream_finished.connect(_on_dream_finished)
 	EventBus.host_change_started.connect(_on_host_change_started)
 	EventBus.host_changed.connect(_on_host_changed)
 	EventBus.state_restored.connect(_on_state_restored)
 	ParasiteManager.destination_reached.connect(_on_destination_reached)
+
+
+## En el cliente online las reglas corren en el anfitrión: aquí solo se anuncia lo que llega.
+func _follow_remote() -> void:
+	EventBus.state_restored.connect(func() -> void: session_ready.emit())
+	GameState.value_changed.connect(
+			func(section: StringName, id: StringName, value: Variant) -> void:
+				if section == GameState.FLAGS and id == ENDING and value != &"":
+					ended.emit(value == &"contained"))
 
 
 ## GameState.reset() desencadena la preparación en _on_state_restored.

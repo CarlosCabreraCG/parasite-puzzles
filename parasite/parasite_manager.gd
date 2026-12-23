@@ -13,16 +13,14 @@ var ai := ParasiteAI.new()
 
 func _ready() -> void:
 	ai.facility = FacilityManager
-	ai.max_difficulty = get_max_difficulty
-	ai.room_entered.connect(_on_room_entered)
-	ai.destination_reached.connect(destination_reached.emit)
+	_bind_ai()
 	EventBus.world_action_performed.connect(_on_world_action_performed)
 	EventBus.host_change_started.connect(_on_host_change_started)
 	EventBus.host_changed.connect(_on_host_changed)
-	EventBus.state_restored.connect(ai.restore_task)
+	EventBus.state_restored.connect(func() -> void: ai.restore_task())
 	EventBus.door_changed.connect(_on_door_changed)
 	EventBus.mechanism_output_changed.connect(_on_mechanism_output_changed)
-	SaveManager.about_to_save.connect(ai.save_task)
+	SaveManager.about_to_save.connect(func() -> void: ai.save_task())
 
 
 func _process(delta: float) -> void:
@@ -31,6 +29,22 @@ func _process(delta: float) -> void:
 
 func advance(delta: float) -> void:
 	ai.advance(delta)
+
+
+## Cambia quién conduce el cuerpo (en online, el jugador parásito). Lo que hubiera en curso se interrumpe.
+func set_ai(new_ai: ParasiteAI) -> void:
+	ai.interrupt()
+	ai.room_entered.disconnect(_on_room_entered)
+	ai.destination_reached.disconnect(destination_reached.emit)
+	new_ai.facility = ai.facility
+	ai = new_ai
+	_bind_ai()
+
+
+func _bind_ai() -> void:
+	ai.max_difficulty = get_max_difficulty
+	ai.room_entered.connect(_on_room_entered)
+	ai.destination_reached.connect(destination_reached.emit)
 
 
 ## Sustituye a FacilityManager por cualquier objeto con sus mismos métodos (pruebas).
@@ -109,6 +123,8 @@ func clear_activity_log() -> void:
 
 
 func _observe(actor: StringName, target_id: StringName, action: StringName) -> void:
+	if GameState.read_only:
+		return
 	for memory_id in memories.observe(actor, target_id, action):
 		learn(memory_id)
 
@@ -131,7 +147,7 @@ func _on_mechanism_output_changed(_mechanism_id: StringName, _active: bool) -> v
 
 
 func _on_host_change_started(from: StringName, _to: StringName, _reason: StringName) -> void:
-	if from == Ids.PARASITE:
+	if from == Ids.PARASITE and not GameState.read_only:
 		ai.interrupt()
 
 

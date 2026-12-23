@@ -9,9 +9,11 @@ const DEFAULT_PATH := "user://savegame.json"
 
 
 func save_game(path: String = DEFAULT_PATH) -> Error:
+	if GameState.read_only:
+		return ERR_UNAUTHORIZED
 	if ConsciousnessManager.is_transitioning:
 		return ERR_BUSY
-	about_to_save.emit()
+	flush()
 	var text := JSON.stringify({"version": VERSION, "state": JSON.from_native(GameState.to_dict())})
 	var temp_path := path + ".tmp"
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
@@ -24,7 +26,14 @@ func save_game(path: String = DEFAULT_PATH) -> Error:
 	return DirAccess.rename_absolute(temp_path, path)
 
 
+## Vuelca a GameState el estado transitorio sin escribir en disco.
+func flush() -> void:
+	about_to_save.emit()
+
+
 func load_game(path: String = DEFAULT_PATH) -> Error:
+	if GameState.read_only:
+		return ERR_UNAUTHORIZED
 	if not FileAccess.file_exists(path):
 		return ERR_FILE_NOT_FOUND
 	var json := JSON.new()

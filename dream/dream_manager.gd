@@ -95,6 +95,22 @@ func get_pursuit_progress() -> float:
 	return _pursuit.get_progress()
 
 
+func get_pursuit_time_fraction() -> float:
+	return _pursuit.get_time_fraction()
+
+
+## Captura lograda por el jugador parásito antes de que venza la persecución (online).
+func catch_subconscious() -> bool:
+	if not _pursuit.is_running() or not ConsciousnessManager.can_act(Ids.SCIENTIST):
+		return false
+	_pursuit.finish()
+	_was_distracted = false
+	_store_pursuit()
+	_emit_progress()
+	EventBus.subconscious_caught.emit()
+	return true
+
+
 func is_pursuit_running() -> bool:
 	return _pursuit.is_running()
 
