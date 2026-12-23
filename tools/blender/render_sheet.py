@@ -20,7 +20,7 @@ for thing in list(bpy.data.objects):
     bpy.data.objects.remove(thing, do_unlink=True)
 
 # Cada modelo se normaliza a 1 m para comparar formas; las medidas reales salen por consola.
-columns = math.ceil(math.sqrt(len(names) * 1.7))
+columns = min(len(names), math.ceil(math.sqrt(len(names) * 1.7)))
 for index, name in enumerate(names):
     known = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(MODELS, name + ".glb"))

@@ -183,6 +183,10 @@ class Part:
         flipped = [Vector((-v.x, v.y, v.z)) for v in half.verts]
         self._append(flipped, [tuple(reversed(f)) for f in half.faces], half.looks)
 
+    def attach(self, part, matrix):
+        """Añade otra pieza ya construida, colocada con `matrix`."""
+        self._append([matrix @ v for v in part.verts], part.faces, part.looks)
+
     # --- Montaje ---
 
     def _merge(self, bm, look, matrix):
