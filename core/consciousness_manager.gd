@@ -26,7 +26,7 @@ func request_switch(to: StringName, reason: StringName) -> bool:
 	if to != Ids.SCIENTIST and to != Ids.PARASITE:
 		push_error("ConsciousnessManager: consciencia desconocida '%s'" % to)
 		return false
-	if is_transitioning or to == get_host():
+	if GameState.read_only or is_transitioning or to == get_host():
 		return false
 	is_transitioning = true
 	_transition_token += 1

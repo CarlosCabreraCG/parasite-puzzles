@@ -1,3 +1,4 @@
+class_name PursuitDream
 extends DreamScene
 ## Visión del parásito persiguiendo al falso científico. La distancia refleja el progreso.
 ## Con setup(null) usa su propia cámara. No es un sueño que despierte a nadie: DreamManager no la inicia.

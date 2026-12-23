@@ -1,6 +1,12 @@
 extends Node
 ## Punto único de validación de acciones sobre el mundo físico, para el jugador y para el parásito.
-## En multijugador, request() será la frontera con la autoridad del servidor.
+## En el cliente de una partida online, request() solo envía la petición al anfitrión.
+
+## func(actor, target_id, action) -> bool: límite adicional de la partida online.
+var policy := Callable()
+## func(target_id, action, params) -> bool. Si existe, sustituye a la ejecución local; `true` significa
+## enviada, no aceptada.
+var forwarder := Callable()
 
 var _entries: Dictionary = {}
 
@@ -43,6 +49,8 @@ func get_actions(target_id: StringName) -> Array[StringName]:
 func is_available(actor: StringName, target_id: StringName, action: StringName) -> bool:
 	if not ConsciousnessManager.can_act(actor):
 		return false
+	if policy.is_valid() and not policy.call(actor, target_id, action):
+		return false
 	var entry := _find(target_id, action)
 	if entry.is_empty() or not (entry["handler"] as Callable).is_valid():
 		return false
@@ -54,6 +62,8 @@ func request(actor: StringName, target_id: StringName, action: StringName,
 		params: Dictionary = {}) -> bool:
 	if not is_available(actor, target_id, action):
 		return false
+	if forwarder.is_valid():
+		return forwarder.call(target_id, action, params)
 	if not _find(target_id, action)["handler"].call(actor, params):
 		return false
 	EventBus.world_action_performed.emit(actor, target_id, action, params)

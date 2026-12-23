@@ -55,6 +55,16 @@ func advance(delta: float) -> bool:
 	return elapsed >= seconds
 
 
+## Captura anticipada: agota el tiempo.
+func finish() -> void:
+	elapsed = seconds
+
+
+## Fracción de tiempo consumida, sin la curva de progreso.
+func get_time_fraction() -> float:
+	return elapsed / seconds if seconds > 0.0 else 0.0
+
+
 func get_progress() -> float:
 	if seconds <= 0.0:
 		return 0.0

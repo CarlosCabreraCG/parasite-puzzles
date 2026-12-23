@@ -19,6 +19,9 @@ const SECTIONS: Array[StringName] = [
 	PARASITE, DREAM, SECTORS, OBJECTIVES, FLAGS,
 ]
 
+## En el cliente de una partida online: set_value no hace nada y el estado llega con apply_remote.
+var read_only := false
+
 var _data: Dictionary = _empty()
 
 
@@ -34,6 +37,16 @@ func get_value(section: StringName, id: StringName, default: Variant = null) -> 
 
 
 func set_value(section: StringName, id: StringName, value: Variant) -> void:
+	if not read_only:
+		_write(section, id, value)
+
+
+## Cambio ya decidido por el anfitrión.
+func apply_remote(section: StringName, id: StringName, value: Variant) -> void:
+	_write(section, id, value)
+
+
+func _write(section: StringName, id: StringName, value: Variant) -> void:
 	if not _data.has(section):
 		push_error("GameState: sección desconocida '%s'" % section)
 		return

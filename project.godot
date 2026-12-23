@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="parasite-puzle"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -27,6 +27,9 @@ PuzzleManager="*res://puzzles/puzzle_manager.gd"
 FacilityManager="*res://facility/facility_manager.gd"
 ParasiteManager="*res://parasite/parasite_manager.gd"
 DreamManager="*res://dream/dream_manager.gd"
+NetworkManager="*res://multiplayer/network_manager.gd"
+SessionManager="*res://multiplayer/session_manager.gd"
+Synchronization="*res://multiplayer/synchronization.gd"
 
 [display]
 
