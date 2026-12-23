@@ -1,10 +1,13 @@
 class_name RoomBuilder
 extends RefCounted
-## Piezas de geometría gris. Cada habitación levanta sus muros hacia dentro de su planta, de modo que
+## Muros, suelos y muebles con colisión de caja. Cada habitación levanta sus muros hacia dentro de su planta, de modo que
 ## dos habitaciones contiguas comparten borde sin solaparse.
 
 const WALL_THICKNESS := 0.1
 const CEILING_GROUP := &"facility_ceiling"
+const WALL_SHADER := preload("res://assets/materials/wall.gdshader")
+const TILES_SHADER := preload("res://assets/materials/tiles.gdshader")
+const CEILING_COLOR := Color(0.6, 0.6, 0.6)
 
 
 ## openings: centros de los huecos de puerta sobre los bordes, en coordenadas del padre.
@@ -16,9 +19,11 @@ static func build_room(room_id: StringName, data: Dictionary, openings: Array[Ve
 	body.collision_mask = 0
 	var center := Vector3(rect.get_center().x, 0, rect.get_center().y)
 	var slab := Vector3(rect.size.x, 0.2, rect.size.y)
-	add_box(body, "Suelo", slab, center + Vector3.DOWN * 0.1, color.darkened(0.45))
-	var ceiling := add_box(body, "Techo", slab,
-			center + Vector3.UP * (FacilityLayout.WALL_HEIGHT + 0.1), Color(0.6, 0.6, 0.6))
+	var floor_at := center + Vector3.DOWN * 0.1
+	add_box(body, "Suelo", slab, floor_at,
+			_tiles_material(color.lerp(Color(0.5, 0.5, 0.5), 0.4).darkened(0.35), floor_at, 1.0))
+	var ceiling_at := center + Vector3.UP * (FacilityLayout.WALL_HEIGHT + 0.1)
+	var ceiling := add_box(body, "Techo", slab, ceiling_at, _tiles_material(CEILING_COLOR, ceiling_at, 0.6))
 	ceiling.add_to_group(CEILING_GROUP)
 	var inset := WALL_THICKNESS * 0.5
 	for z: float in [rect.position.y, rect.end.y]:
@@ -34,9 +39,7 @@ static func build_room(room_id: StringName, data: Dictionary, openings: Array[Ve
 
 
 static func add_box(body: StaticBody3D, piece_name: String, size: Vector3, position: Vector3,
-		color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
+		material: Material) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	mesh.material = material
@@ -45,13 +48,40 @@ static func add_box(body: StaticBody3D, piece_name: String, size: Vector3, posit
 	instance.mesh = mesh
 	instance.position = position
 	body.add_child(instance, true)
+	_add_collision(body, size, Transform3D(Basis.IDENTITY, position))
+	return instance
+
+
+## Mueble con origen en el suelo. `solid` es su caja de colisión, apoyada en el origen; con tamaño
+## cero no choca. `stretch` lo alarga en X.
+static func add_model(body: StaticBody3D, piece_name: String, scene: PackedScene, solid: Vector3,
+		position: Vector3, yaw: float, stretch: float = 1.0) -> Node3D:
+	var model := scene.instantiate() as Node3D
+	model.name = piece_name
+	var basis := Basis(Vector3.UP, deg_to_rad(yaw))
+	model.transform = Transform3D(basis.scaled_local(Vector3(stretch, 1, 1)), position)
+	body.add_child(model, true)
+	if solid != Vector3.ZERO:
+		_add_collision(body, solid, Transform3D(basis, position + Vector3.UP * solid.y * 0.5))
+	return model
+
+
+static func _add_collision(body: StaticBody3D, size: Vector3, at: Transform3D) -> void:
 	var shape := BoxShape3D.new()
 	shape.size = size
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
-	collision.position = position
+	collision.transform = at
 	body.add_child(collision, true)
-	return instance
+
+
+static func _tiles_material(color: Color, origin: Vector3, tile_size: float) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TILES_SHADER
+	material.set_shader_parameter(&"tint", color)
+	material.set_shader_parameter(&"origin", origin)
+	material.set_shader_parameter(&"tile_size", tile_size)
+	return material
 
 
 static func create_label(text: String, position: Vector3, yaw: float) -> Label3D:
@@ -87,7 +117,11 @@ static func _add_wall_piece(body: StaticBody3D, from: float, to: float, line: fl
 	if along_z:
 		size = Vector3(size.z, size.y, size.x)
 		position = Vector3(position.z, position.y, position.x)
-	add_box(body, "Muro", size, position, color)
+	var material := ShaderMaterial.new()
+	material.shader = WALL_SHADER
+	material.set_shader_parameter(&"room_color", color)
+	material.set_shader_parameter(&"origin", position)
+	add_box(body, "Muro", size, position, material)
 
 
 static func _offsets_on(openings: Array[Vector3], line: float, along_z: bool) -> Array[float]:

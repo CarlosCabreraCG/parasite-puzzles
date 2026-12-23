@@ -7,6 +7,7 @@ signal panel_requested(mechanism_id: StringName)
 const TERMINAL_SCENE := preload("res://scenes/puzzles/puzzle_terminal.tscn")
 const SOURCE_SCENE := preload("res://scenes/puzzles/puzzle_source.tscn")
 const CRATE_SCENE := preload("res://scenes/player/movable_crate.tscn")
+const POST_MODEL := preload("res://assets/models/source_post.glb")
 const LAYER_INTERACTABLE := 4
 const SOURCE_HEIGHT := 1.2
 
@@ -33,10 +34,18 @@ const ITEMS := {
 	&"item_security_1": [Ids.ITEM_RELAY, 3],
 	&"item_security_2": [Ids.ITEM_KEYCARD, 1],
 }
-const ITEM_COLORS := {
-	Ids.ITEM_FUSE: Color(0.9, 0.7, 0.25), Ids.ITEM_CABLE: Color(0.3, 0.55, 0.9),
-	Ids.ITEM_RELAY: Color(0.85, 0.35, 0.3), Ids.ITEM_KEYCARD: Color(0.85, 0.9, 0.95),
+const ITEM_MODELS := {
+	Ids.ITEM_FUSE: preload("res://assets/models/fuse.glb"),
+	Ids.ITEM_CABLE: preload("res://assets/models/cable_coil.glb"),
+	Ids.ITEM_RELAY: preload("res://assets/models/relay.glb"),
+	Ids.ITEM_KEYCARD: preload("res://assets/models/keycard.glb"),
 }
+const DOCUMENT_MODEL := preload("res://assets/models/document.glb")
+const ITEM_SIZE := Vector3(0.22, 0.14, 0.22)
+const DOCUMENT_SIZE := Vector3(0.24, 0.04, 0.32)
+## El fusible está modelado de pie, como va en el zócalo; sobre la mesa se tumba.
+const FUSE_POSE := Transform3D(Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1)),
+		Vector3(0, 0.031, 0))
 const CRATES: Array[StringName] = [
 	&"crate_lab", &"crate_corridor", &"crate_storage_1", &"crate_storage_2", &"crate_storage_3",
 	&"crate_electrical", &"crate_security",
@@ -61,8 +70,9 @@ func populate(level: FacilityLevel) -> void:
 		source.mechanism_id = SOURCES[marker][0]
 		source.component_id = SOURCES[marker][1]
 		if String(marker).begins_with("source_"):
-			source.add_child(_create_mesh(Vector3(0.12, SOURCE_HEIGHT, 0.08),
-					Vector3(0, -SOURCE_HEIGHT * 0.5, -0.06), Color(0.3, 0.3, 0.32)))
+			var post := POST_MODEL.instantiate() as Node3D
+			post.position.y = -SOURCE_HEIGHT
+			source.add_child(post)
 		_place(source, level, marker, SOURCE_HEIGHT)
 	for marker: StringName in ITEMS:
 		var pickup := PickupItem.new()
@@ -70,13 +80,17 @@ func populate(level: FacilityLevel) -> void:
 		pickup.item_id = ITEMS[marker][0]
 		pickup.amount = ITEMS[marker][1]
 		pickup.prompt = "Recoger: %s ×%d" % [UiTexts.name_of(pickup.item_id), pickup.amount]
-		_place(_create_body(pickup, Vector3(0.22, 0.14, 0.22), ITEM_COLORS[pickup.item_id]), level, marker, 0.97)
+		var model := ITEM_MODELS[pickup.item_id].instantiate() as Node3D
+		if pickup.item_id == Ids.ITEM_FUSE:
+			model.transform = FUSE_POSE
+		_place(_create_body(pickup, ITEM_SIZE, model), level, marker, 0.97)
 	for marker: StringName in DOCUMENTS:
 		var document := DocumentInteractable.new()
 		document.title = DOCUMENTS[marker][0]
 		document.body = DOCUMENTS[marker][1]
 		document.prompt = "Leer: %s" % document.title
-		_place(_create_body(document, Vector3(0.24, 0.04, 0.32), Color(0.95, 0.93, 0.85)), level, marker, 0.92)
+		_place(_create_body(document, DOCUMENT_SIZE, DOCUMENT_MODEL.instantiate() as Node3D),
+				level, marker, 0.92)
 	for marker in CRATES:
 		var crate := CRATE_SCENE.instantiate() as MovableObject
 		crate.object_id = marker
@@ -90,7 +104,8 @@ func _place(node: Node3D, level: FacilityLevel, marker_name: StringName, height:
 	add_child(node)
 
 
-func _create_body(interactable: Interactable, size: Vector3, color: Color) -> StaticBody3D:
+## El modelo se apoya en la base de la caja de colisión.
+func _create_body(interactable: Interactable, size: Vector3, model: Node3D) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = LAYER_INTERACTABLE
 	var shape := BoxShape3D.new()
@@ -98,18 +113,7 @@ func _create_body(interactable: Interactable, size: Vector3, color: Color) -> St
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)
-	body.add_child(_create_mesh(size, Vector3.ZERO, color))
+	model.position.y -= size.y * 0.5
+	body.add_child(model)
 	body.add_child(interactable)
 	return body
-
-
-func _create_mesh(size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	var box := BoxMesh.new()
-	box.size = size
-	box.material = material
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = box
-	mesh.position = at
-	return mesh
