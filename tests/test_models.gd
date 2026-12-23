@@ -3,6 +3,7 @@ extends TestCase
 
 const FOLDER := "res://assets/models/"
 const MAX_TRIANGLES := 2000
+const PARASITE_MAX_TRIANGLES := 8000
 const SIZE_TOLERANCE := 0.02
 ## Medidas en metros, con los ejes de Godot.
 const SIZES := {
@@ -32,6 +33,8 @@ const SIZES := {
 	"containment_chamber": Vector3(1.2, 2.5, 1.211),
 	"pipe_run": Vector3(4.11, 0.34, 0.17),
 	"ceiling_lamp": Vector3(1.2, 0.09, 0.32),
+	"scientist": Vector3(0.700, 1.766, 0.400),
+	"parasite": Vector3(4.162, 3.262, 4.208),
 }
 
 
@@ -52,6 +55,25 @@ func test_every_model_has_expected_size_and_triangles() -> void:
 		_check_model(id, model)
 		model.free()
 	check_eq(found, SIZES.size(), "modelos presentes")
+
+
+## ParasiteForm anima estas piezas por nombre.
+func test_parasite_form_shows_its_states() -> void:
+	var form := ParasiteForm.new()
+	add_child(form)
+	var model := form.get_child(0)
+	var core := model.get_node("Core") as MeshInstance3D
+	var ribs := model.get_node("RibsR") as Node3D
+	var rest := core.position
+	form.set_look(Color.RED, Color.CYAN, 5.0, 1.0)
+	form._process(0.0)
+	check(core.position.z < rest.z - 0.4, "el núcleo sale al frente")
+	check(ribs.rotation.y < -1.0, "las costillas se abren")
+	check_eq((core.material_override as StandardMaterial3D).emission, Color.CYAN, "el núcleo brilla")
+	form.set_look(Color.RED, Color.CYAN, 0.4, 0.0)
+	form._process(0.0)
+	check(core.position.is_equal_approx(rest) and absf(ribs.rotation.y) < 0.1, "vuelve a replegarse")
+	form.free()
 
 
 ## El mobiliario no invade los sitios desde los que se usa cada marcador, las puertas ni los centros.
@@ -102,7 +124,8 @@ func _check_model(id: String, model: Node3D) -> void:
 	var expected: Vector3 = SIZES[id]
 	check(bounds.size.distance_to(expected) < SIZE_TOLERANCE,
 			"%s mide %s, no %s" % [id, bounds.size, expected])
-	check(triangles > 0 and triangles <= MAX_TRIANGLES, "%s: %d triángulos" % [id, triangles])
+	var limit := PARASITE_MAX_TRIANGLES if id == "parasite" else MAX_TRIANGLES
+	check(triangles > 0 and triangles <= limit, "%s: %d triángulos" % [id, triangles])
 
 
 func _count_triangles(mesh: Mesh) -> int:
