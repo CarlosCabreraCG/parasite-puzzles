@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://puzzles/puzzle_terminal.gd" id="1"]
+[ext_resource type="Script" path="res://core/interactable.gd" id="2"]
+
+[sub_resource type="BoxShape3D" id="shape"]
+size = Vector3(0.8, 1.4, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="grey"]
+albedo_color = Color(0.45, 0.45, 0.45, 1)
+
+[sub_resource type="StandardMaterial3D" id="dark"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+
+[sub_resource type="BoxMesh" id="body"]
+material = SubResource("grey")
+size = Vector3(0.8, 1.4, 0.3)
+
+[sub_resource type="BoxMesh" id="screen"]
+material = SubResource("dark")
+size = Vector3(0.7, 0.45, 0.04)
+
+[node name="PuzzleTerminal" type="StaticBody3D"]
+collision_layer = 5
+script = ExtResource("1")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("shape")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+mesh = SubResource("body")
+
+[node name="Screen" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.15)
+mesh = SubResource("screen")
+
+[node name="Label" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.18)
+pixel_size = 0.0015
+text = "Panel de control"
+width = 440.0
+autowrap_mode = 2
+
+[node name="Interactable" type="Node3D" parent="."]
+script = ExtResource("2")
