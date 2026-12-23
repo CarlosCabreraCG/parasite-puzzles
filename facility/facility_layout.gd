@@ -40,7 +40,7 @@ const DOORS := {
 	Ids.DOOR_DECON: {
 		"position": Vector3(10, 0, 0), "yaw": -90.0,
 		"rooms": [Ids.ROOM_CORRIDOR, Ids.ROOM_DECON], "difficulty": 2,
-		"mechanism": Ids.PUZZLE_DECON, "airlock": true,
+		"mechanism": Ids.PUZZLE_DECON, "power": Ids.PUZZLE_POWER, "airlock": true,
 	},
 	Ids.DOOR_ISOLATION: {
 		"position": Vector3(14, 0, 0), "yaw": -90.0,

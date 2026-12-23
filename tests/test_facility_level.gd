@@ -105,12 +105,21 @@ func test_interactables_follow_state() -> void:
 	check(not panel.interact(Ids.SCIENTIST), "no abre")
 	check(lever.interact(Ids.SCIENTIST), "palanca")
 	check(FacilityManager.is_open(Ids.DOOR_LAB), "abierta por palanca")
+	PrototypePuzzles.create_all()
+	_set_power(true)
 	var decon := Interactable.find_on(_level.get_door(Ids.DOOR_DECON).get_node("Blocker"))
 	check_eq(decon.get_interaction_text(), "Bloqueada: confinamiento activo", "esclusa confinada")
 	FacilityManager.set_system_active(Ids.SYSTEM_LOCKDOWN, false)
 	check_eq(decon.get_interaction_text(), "Bloqueada por su mecanismo", "el motivo se actualiza")
+	_set_power(false)
 	var isolation := Interactable.find_on(_level.get_door(Ids.DOOR_ISOLATION).get_node("Blocker"))
 	check_eq(isolation.get_interaction_text(), "Sin energía", "sin energía")
+
+
+func _set_power(on: bool) -> void:
+	PuzzleManager.set_input(Ids.PUZZLE_POWER, &"fuse_main", on)
+	PuzzleManager.set_input(Ids.PUZZLE_POWER, &"switch_main", on)
+	PuzzleManager.set_input(Ids.PUZZLE_POWER, &"switch_overload", not on)
 
 
 ## Un rayo desde el interior de cada sala debe alcanzar la palanca y el panel.

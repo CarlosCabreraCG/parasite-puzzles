@@ -197,7 +197,29 @@ func _sync(id: StringName, mechanism: Dictionary) -> void:
 
 func _on_toggle_requested(_actor: StringName, _params: Dictionary, id: StringName,
 		component_id: StringName) -> bool:
-	return set_input(id, component_id, not is_component_active(id, component_id))
+	var activate := not is_component_active(id, component_id)
+	if not _exchange_part(id, component_id, activate):
+		EventBus.notification_requested.emit(_last_error, 3.0)
+		return false
+	return set_input(id, component_id, activate)
+
+
+## Las fuentes fijas usan objetos reales: el fusible se gasta o se recupera y el lector pide tarjeta.
+## Las añadidas por el jugador ya se pagaron al instalarlas.
+func _exchange_part(id: StringName, component_id: StringName, activate: bool) -> bool:
+	var mechanism := get_mechanism(id)
+	if not component_id in mechanism["locked_components"]:
+		return true
+	match mechanism["components"][component_id]["type"]:
+		PuzzleTypes.FUSE:
+			if not activate:
+				Inventory.add(Ids.ITEM_FUSE, 1)
+			elif not Inventory.consume({Ids.ITEM_FUSE: 1}):
+				return _reject("Necesitas un fusible.")
+		PuzzleTypes.SENSOR:
+			if activate and not Inventory.has_items({Ids.ITEM_KEYCARD: 1}):
+				return _reject("Necesitas una tarjeta de acceso.")
+	return true
 
 
 ## params: {"method": StringName de EDIT_METHODS, "arguments": Array sin el id del mecanismo}
