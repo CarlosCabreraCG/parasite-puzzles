@@ -1,0 +1,79 @@
+# Arquitectura y contratos
+
+Leer junto con `brief.md`. Este documento manda sobre los contratos entre módulos.
+
+## Diseño cerrado del prototipo
+- El jugador siempre es el científico. El parásito usa el cuerpo mediante una IA guionizada.
+- **Científico despierto:** el parásito está en su sueño persiguiendo a un "falso científico", el
+  subconsciente del científico, que huye. Cuando lo alcanza, el parásito toma el control.
+- **Parásito despierto:** el jugador está en el mundo onírico. Despierta al resolver un puzle o, en
+  algunas ocasiones, al destruir la forma subconsciente del parásito en un duelo sin puzle.
+- La IA tarda en cada obstáculo según su dificultad. Si el jugador falla en el sueño, pierde tiempo;
+  no hay game over.
+- El mundo físico conserva su estado y sigue avanzando mientras el jugador sueña.
+
+## Reglas
+- `GameState` es la única fuente de verdad persistente. Los nodos reflejan ese estado y se refrescan con
+  `EventBus.state_restored`. Los managers no guardan copias propias de datos persistentes.
+- Toda acción sobre el mundo físico pasa por `WorldActions.request(actor, target_id, action, params)`.
+  Solo puede actuar quien controla el cuerpo. El jugador y la IA usan los mismos registros.
+- Solo `GameDirector` (integración) llama a `ConsciousnessManager.request_switch`. Los demás emiten
+  `subconscious_caught` o `dream_finished`.
+- La lógica debe funcionar sin escenas ni interfaz, para probarla y para el modo online.
+- Ids compartidos en `core/ids.gd`. Tipos estáticos siempre. Textos de juego en español.
+- Sin dependencias externas. Geometría gris con primitivas; escenas instanciables por separado.
+
+## Propiedad de carpetas
+| Módulo | Carpetas | Autoload |
+|---|---|---|
+| Núcleo (orquestador) | `core/ docs/ tools/ project.godot tests/run_tests* tests/test_case.gd` | varios |
+| Jugador | `player/ ui/ scenes/player/` | `Inventory` |
+| Puzles | `puzzles/ scenes/puzzles/ resources/puzzle_components/` | `PuzzleManager` |
+| Instalación | `facility/ scenes/facility/ resources/sectors/` | `FacilityManager` |
+| Parásito | `parasite/ resources/memories/ resources/parasite_capabilities/` | `ParasiteManager` |
+| Sueño | `dream/ scenes/dream/` | `DreamManager` |
+
+Cada módulo añade `tests/test_<modulo>*.gd`. No se editan carpetas ajenas.
+
+## Contratos públicos
+**Inventory** — sección `INVENTORY` (id → int). `get_amount(id) -> int`, `has_items(cost: Dictionary) -> bool`,
+`add(id, n) -> void`, `consume(cost: Dictionary) -> bool` (atómico). Emite `item_changed`.
+
+**PuzzleManager** — sección `MECHANISMS`. Grafo de componentes por mecanismo.
+`create_mechanism(id, definition: Dictionary) -> bool`, `has_mechanism(id) -> bool`,
+`set_input(id, component_id, active: bool) -> bool`, `get_output(id) -> bool`,
+`add_component(id, component_id, type: StringName) -> bool`, `remove_component(id, component_id) -> bool`,
+`connect_components(id, from, to) -> bool`, `disconnect_components(id, from, to) -> bool`,
+`get_difficulty(id) -> int` (0-5, crece con lo que el jugador construye), `advance(delta)` para temporizadores.
+Emite `mechanism_output_changed`. Rechaza ciclos y conexiones que excedan los límites.
+Al crear un mecanismo que ya existe en `GameState`, conserva el estado guardado.
+
+**FacilityManager** — sección `DOORS`: `{open, locked, powered}`. `register_door(id, config: Dictionary)`,
+`is_open(id) -> bool`, `is_locked(id) -> bool`, `can_pass(id) -> bool`, `set_locked(id, bool)`,
+`get_rooms_of(id) -> Array[StringName]`, `find_path(from, to) -> Array[StringName]` (puertas que cruzar).
+`config`: `rooms: [a, b]`, `mechanism: StringName` (opcional: la puerta queda bloqueada mientras su salida sea
+falsa), `difficulty: int`. Registra `open`, `close` y `bypass` en `WorldActions`. `bypass` abre una puerta
+bloqueada; su dificultad es la mayor entre la configurada y la de su mecanismo. Los sistemas de seguridad
+`system_lockdown` y `system_decon` usan la acción `toggle`.
+
+**ParasiteManager** — sección `PARASITE`. `learn(memory_id)`, `knows(memory_id) -> bool`,
+`has_ability(id) -> bool`, `get_max_difficulty() -> int`, `get_room() -> StringName`,
+`set_goal(door_id)`, `advance(delta)`. Actúa solo cuando controla el cuerpo y solo mediante `WorldActions`.
+Duración de tarea: creciente con la dificultad; mayor si la supera sin la capacidad adecuada. Emite
+`parasite_task_started/finished`, `parasite_learned`, `parasite_ability_unlocked`.
+
+**DreamManager** — sección `DREAM`. `start_dream(dream_id) -> bool`, `finish_dream(success: bool)`,
+`get_active_dream() -> StringName`, `start_pursuit(seconds: float)`, `stop_pursuit()`,
+`delay_pursuit(seconds: float)`, `get_pursuit_progress() -> float`, `advance(delta)`. La persecución corre
+mientras el científico está despierto y emite `pursuit_changed` y `subconscious_caught`.
+Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
+
+`advance(delta)` permite probar el tiempo sin esperar: `_process` lo llama en juego.
+
+## Mapa del prototipo
+`room_corridor` conecta con laboratorio, almacén, eléctrica, seguridad y descontaminación mediante
+`door_lab`, `door_storage`, `door_electrical`, `door_security` y `door_decon`. `door_isolation` une
+`room_decon` con `room_isolation`. El parásito quiere cruzar `door_decon`; el científico quiere sellarla.
+
+## Pruebas
+`bash tools/test.sh [suite...]`. En un worktree, definir `GODOT` con la ruta del ejecutable de consola.
