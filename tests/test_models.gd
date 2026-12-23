@@ -19,6 +19,11 @@ const SIZES := {
 	"fuse": Vector3(0.06, 0.18, 0.062),
 	"card_reader": Vector3(0.2, 0.17, 0.063),
 	"system_panel": Vector3(0.4, 0.5, 0.101),
+	"cable_coil": Vector3(0.205, 0.082, 0.2),
+	"relay": Vector3(0.15, 0.122, 0.2),
+	"keycard": Vector3(0.18, 0.012, 0.189),
+	"document": Vector3(0.24, 0.037, 0.32),
+	"crate": Vector3(0.6, 0.6, 0.6),
 }
 
 

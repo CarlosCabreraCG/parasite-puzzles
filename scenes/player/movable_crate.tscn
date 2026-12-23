@@ -1,11 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://player/movable_object.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/crate.glb" id="crate"]
 
 [sub_resource type="BoxShape3D" id="Shape_box"]
-size = Vector3(0.6, 0.6, 0.6)
-
-[sub_resource type="BoxMesh" id="Mesh_box"]
 size = Vector3(0.6, 0.6, 0.6)
 
 [node name="MovableCrate" type="RigidBody3D"]
@@ -17,5 +15,4 @@ script = ExtResource("1")
 [node name="Collision" type="CollisionShape3D" parent="."]
 shape = SubResource("Shape_box")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
-mesh = SubResource("Mesh_box")
+[node name="Mesh" parent="." instance=ExtResource("crate")]
