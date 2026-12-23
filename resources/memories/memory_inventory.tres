@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MemoryData" format=3]
+
+[ext_resource type="Script" path="res://core/data/memory_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"memory_inventory"
+kind = 2
+title = "Lo que guardas"
+text = "Recoges cosas pequeñas y cierras los dedos sobre ellas, como si eso bastara para esconderlas. Las he sentido a través de tu piel."

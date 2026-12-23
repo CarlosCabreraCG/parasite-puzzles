@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ParasiteAbilityData" format=3]
+
+[ext_resource type="Script" path="res://core/data/parasite_ability_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ability_devices"
+display_name = "Manos prestadas"
+description = "Tus manos ya no me quedan grandes. Lo que tú abres sin pensar, yo también puedo abrirlo."
+required_memories = Array[StringName]([&"memory_doors", &"memory_corridor"])
+max_difficulty = 2
