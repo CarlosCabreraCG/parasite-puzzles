@@ -32,6 +32,7 @@ Leer junto con `brief.md`. Este documento manda sobre los contratos entre módul
 | Instalación | `facility/ scenes/facility/ resources/sectors/` | `FacilityManager` |
 | Parásito | `parasite/ resources/memories/ resources/parasite_capabilities/` | `ParasiteManager` |
 | Sueño | `dream/ scenes/dream/` | `DreamManager` |
+| Partida | `game/ scenes/main.tscn` | — |
 
 Cada módulo añade `tests/test_<modulo>*.gd`. No se editan carpetas ajenas.
 
@@ -69,6 +70,28 @@ mientras el científico está despierto y emite `pursuit_changed` y `subconsciou
 Escenas oníricas instanciables: `scenes/dream/<dream_id>.tscn`.
 
 `advance(delta)` permite probar el tiempo sin esperar: `_process` lo llama en juego.
+
+## Partida (`game/`)
+- `GameDirector`: única pieza que cambia el control. Prepara la partida, marca el objetivo y decide finales.
+- `WorldContent`: coloca terminales, fuentes, objetos, documentos y cajas en los marcadores del nivel.
+- `GameMain`: une nivel, jugador, interfaz y sueño activo. Avisa a `ParasiteManager.set_room` de dónde está
+  el cuerpo y, al despertar, coloca al jugador donde lo dejó el parásito.
+- **Sellada:** `door_decon` no se puede cruzar y su mecanismo tiene dificultad 4 o más.
+- **Victoria:** el científico despierta y la puerta, sellada al dormirse, sigue sin ser cruzada.
+- **Derrota:** el parásito llega a `room_isolation`.
+
+## Ampliaciones de contratos
+- `WorldActions`: cada mecanismo registra `edit` con `{method, arguments}`. El panel construye por esa vía,
+  así el parásito puede observarlo y hay un único punto de validación.
+- `PuzzleManager`: `mechanism_changed`, `get_mechanism`, `is_component_active`, `get_source_target`,
+  `get_last_error`. En las fuentes fijas, el fusible se gasta o se recupera y el lector pide tarjeta.
+- `FacilityManager.register_door` admite además `power` (mecanismo que alimenta la puerta), `manual`
+  (ignora energía y confinamiento) y `airlock` (sujeta al ciclo). Con ciclo activo, `open` devuelve `true`
+  pero la puerta se abre 6 s después: comprobar `can_pass`.
+- `ParasiteManager`: `set_room`, `get_activity_log`, `clear_activity_log`, `get_task_duration`, `get_status`
+  y la señal `destination_reached`. Los tiempos están en `parasite/parasite_timing.gd`.
+- `DreamManager`: `choose_dream`, `get_scene_path`, `is_pursuit_running`. `DreamScene` se añade al árbol,
+  recibe `setup(player)` y emite `completed`.
 
 ## Mapa del prototipo
 `room_corridor` conecta con laboratorio, almacén, eléctrica, seguridad y descontaminación mediante
