@@ -7,6 +7,7 @@ signal panel_requested(mechanism_id: StringName)
 const TERMINAL_SCENE := preload("res://scenes/puzzles/puzzle_terminal.tscn")
 const SOURCE_SCENE := preload("res://scenes/puzzles/puzzle_source.tscn")
 const CRATE_SCENE := preload("res://scenes/player/movable_crate.tscn")
+const POST_MODEL := preload("res://assets/models/source_post.glb")
 const LAYER_INTERACTABLE := 4
 const SOURCE_HEIGHT := 1.2
 
@@ -61,8 +62,9 @@ func populate(level: FacilityLevel) -> void:
 		source.mechanism_id = SOURCES[marker][0]
 		source.component_id = SOURCES[marker][1]
 		if String(marker).begins_with("source_"):
-			source.add_child(_create_mesh(Vector3(0.12, SOURCE_HEIGHT, 0.08),
-					Vector3(0, -SOURCE_HEIGHT * 0.5, -0.06), Color(0.3, 0.3, 0.32)))
+			var post := POST_MODEL.instantiate() as Node3D
+			post.position.y = -SOURCE_HEIGHT
+			source.add_child(post)
 		_place(source, level, marker, SOURCE_HEIGHT)
 	for marker: StringName in ITEMS:
 		var pickup := PickupItem.new()

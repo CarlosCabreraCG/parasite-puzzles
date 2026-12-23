@@ -2,7 +2,10 @@ class_name SystemPanel
 extends StaticBody3D
 ## Interruptor de pared de un sistema de seguridad. Su frente es +Z.
 
+const MODEL := preload("res://assets/models/system_panel.glb")
 const SIZE := Vector3(0.4, 0.5, 0.08)
+const PILOT_SIZE := Vector3(0.28, 0.18, 0.02)
+const PILOT_POSITION := Vector3(0, 0.09, 0.035)
 const TITLES := {
 	Ids.SYSTEM_LOCKDOWN: "Confinamiento",
 	Ids.SYSTEM_DECON: "Descontaminación",
@@ -23,11 +26,14 @@ static func create(system: StringName) -> SystemPanel:
 func _ready() -> void:
 	collision_layer = 1 | 4  # world, interactable
 	collision_mask = 0
-	var mesh := BoxMesh.new()
-	mesh.size = SIZE
-	mesh.material = _material
+	add_child(MODEL.instantiate())
+	var pilot := BoxMesh.new()
+	pilot.size = PILOT_SIZE
+	pilot.material = _material
 	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
+	instance.name = "Pilot"
+	instance.mesh = pilot
+	instance.position = PILOT_POSITION
 	add_child(instance)
 	var shape := BoxShape3D.new()
 	shape.size = SIZE
@@ -52,4 +58,7 @@ func _on_value_changed(section: StringName, id: StringName, _value: Variant) -> 
 func _refresh() -> void:
 	var active := FacilityManager.is_system_active(_system)
 	_interactable.prompt = "%s %s" % ["Desactivar" if active else "Activar", TITLES[_system].to_lower()]
-	_material.albedo_color = Color(0.9, 0.2, 0.15) if active else Color(0.2, 0.35, 0.4)
+	var color := Color(0.9, 0.2, 0.15) if active else Color(0.2, 0.35, 0.4)
+	_material.albedo_color = color
+	_material.emission_enabled = active
+	_material.emission = color

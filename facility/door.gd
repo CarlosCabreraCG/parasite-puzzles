@@ -22,7 +22,7 @@ const LOCK_TEXTS := {
 var _tween: Tween
 var _light_material := StandardMaterial3D.new()
 
-@onready var _leaf: MeshInstance3D = $Leaf
+@onready var _leaf: Node3D = $Leaf
 @onready var _blocker_shape: CollisionShape3D = $Blocker/Shape
 @onready var _lever: Interactable = $Lever/Interactable
 @onready var _glow: OmniLight3D = $Glow
