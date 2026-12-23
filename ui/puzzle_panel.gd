@@ -82,14 +82,30 @@ func disconnect_nodes(from: StringName, to: StringName) -> bool:
 
 
 func set_input(component_id: StringName, active: bool) -> bool:
-	return _apply(&"set_input", [component_id, active])
+	if _in_dream or manager != PuzzleManager:
+		return _apply(&"set_input", [component_id, active])
+	if PuzzleManager.is_component_active(mechanism_id, component_id) == active:
+		return true
+	return _report(visible and WorldActions.request(actor,
+			PuzzleManager.get_source_target(mechanism_id, component_id), Ids.ACTION_TOGGLE))
 
 
 func _apply(method: StringName, arguments: Array) -> bool:
+	if manager == PuzzleManager and not _in_dream:
+		return _report(visible and WorldActions.request(actor, mechanism_id, Ids.ACTION_EDIT,
+				{"method": method, "arguments": arguments}))
 	var allowed := visible and manager.has_method(method) \
 			and (_in_dream or ConsciousnessManager.can_act(actor))
-	var accepted: bool = allowed and manager.callv(method, [mechanism_id] + arguments)
-	_message.text = "" if accepted else "El mecanismo no admite ese cambio."
+	return _report(allowed and manager.callv(method, [mechanism_id] + arguments))
+
+
+func _report(accepted: bool) -> bool:
+	_message.text = ""
+	if not accepted:
+		var reason := ""
+		if manager.has_method(&"get_last_error"):
+			reason = manager.call(&"get_last_error")
+		_message.text = reason if not reason.is_empty() else "El mecanismo no admite ese cambio."
 	_refresh()
 	return accepted
 
@@ -105,6 +121,7 @@ func _state() -> Dictionary:
 		"components": state.get("components", {}),
 		"connections": state.get("connections", []),
 		"output": StringName(state.get("output", &"")),
+		"locked": state.get("locked_components", []),
 	}
 
 
@@ -142,46 +159,52 @@ func _rebuild() -> void:
 	var with_inputs: Array[StringName] = []
 	for link: Array in state["connections"]:
 		with_inputs.append(StringName(link[1]))
-		_add_connection_row(StringName(link[0]), StringName(link[1]))
+		_add_connection_row(StringName(link[0]), StringName(link[1]), state)
 
 	var ids: Array[StringName] = []
 	for raw_id: Variant in state["components"]:
 		var id := StringName(raw_id)
 		ids.append(id)
-		_add_component_row(id, state["components"][raw_id], id == state["output"], id in with_inputs)
-	_fill_option(_from_option, ids)
-	_fill_option(_to_option, ids)
+		_add_component_row(id, state["components"][raw_id], id == state["output"],
+				id in with_inputs, id in state["locked"])
+	_fill_option(_from_option, ids, state["components"])
+	_fill_option(_to_option, ids, state["components"])
 	_update_values(state)
 
 
-func _add_component_row(id: StringName, component: Dictionary, is_output: bool, has_inputs: bool) -> void:
+func _add_component_row(id: StringName, component: Dictionary, is_output: bool,
+		has_inputs: bool, is_locked: bool) -> void:
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.text = "%s (%s)%s" % [id, component.get("type", &"?"), "  · salida" if is_output else ""]
+	label.text = "%s (%s)%s" % [component.get("label", id), component.get("type", &"?"), "  · salida" if is_output else ""]
 	row.add_child(label)
 	var toggle := CheckButton.new()
 	toggle.text = "Activo"
-	toggle.disabled = has_inputs
+	toggle.disabled = has_inputs or (manager == PuzzleManager \
+			and not PuzzleTypes.is_source(component.get("type", &"")))
 	toggle.toggled.connect(func(pressed: bool) -> void: set_input(id, pressed))
 	row.add_child(toggle)
 	var remove := Button.new()
 	remove.text = "Quitar"
-	remove.disabled = is_output
+	remove.disabled = is_output or is_locked
 	remove.pressed.connect(func() -> void: remove_component(id))
 	row.add_child(remove)
 	_components.add_child(row)
 	_rows[id] = toggle
 
 
-func _add_connection_row(from: StringName, to: StringName) -> void:
+func _add_connection_row(from: StringName, to: StringName, state: Dictionary) -> void:
+	var components: Dictionary = state["components"]
 	var row := HBoxContainer.new()
 	var label := Label.new()
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.text = "%s → %s" % [from, to]
+	label.text = "%s → %s" % [components.get(from, {}).get("label", from),
+			components.get(to, {}).get("label", to)]
 	row.add_child(label)
 	var button := Button.new()
 	button.text = "Desconectar"
+	button.disabled = from in state["locked"] and to in state["locked"]
 	button.pressed.connect(func() -> void: disconnect_nodes(from, to))
 	row.add_child(button)
 	_connections.add_child(row)
@@ -223,11 +246,11 @@ func _describe(data: PuzzleComponentData) -> String:
 	return text if costs.is_empty() else "%s (%s)" % [text, ", ".join(costs)]
 
 
-func _fill_option(option: OptionButton, ids: Array[StringName]) -> void:
+func _fill_option(option: OptionButton, ids: Array[StringName], components: Dictionary) -> void:
 	var previous := _selected(option)
 	option.clear()
 	for id in ids:
-		option.add_item(id)
+		option.add_item(str(components[id].get("label", id)))
 		option.set_item_metadata(option.item_count - 1, id)
 		if id == previous:
 			option.select(option.item_count - 1)

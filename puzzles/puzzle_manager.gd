@@ -6,6 +6,10 @@ extends Node
 ## Cambió cualquier componente, conexión o entrada del mecanismo.
 signal mechanism_changed(mechanism_id: StringName)
 
+const EDIT_METHODS: Array[StringName] = [
+	&"add_component", &"remove_component", &"connect_components", &"disconnect_components",
+]
+
 var _last_error := ""
 var _counting: Dictionary[StringName, bool] = {}
 ## mechanism_id -> {component_id: segundos}
@@ -176,8 +180,9 @@ func _sync(id: StringName, mechanism: Dictionary) -> void:
 	else:
 		_counting.erase(id)
 	set_process(not _counting.is_empty())
-	var targets: Array[StringName] = []
+	var targets: Array[StringName] = [id]
 	var difficulty := _difficulty_of(mechanism)
+	WorldActions.register(id, Ids.ACTION_EDIT, _on_edit_requested.bind(id), difficulty)
 	for component_id: StringName in mechanism["components"]:
 		if _is_source(mechanism, component_id):
 			var target := get_source_target(id, component_id)
@@ -193,6 +198,21 @@ func _sync(id: StringName, mechanism: Dictionary) -> void:
 func _on_toggle_requested(_actor: StringName, _params: Dictionary, id: StringName,
 		component_id: StringName) -> bool:
 	return set_input(id, component_id, not is_component_active(id, component_id))
+
+
+## params: {"method": StringName de EDIT_METHODS, "arguments": Array sin el id del mecanismo}
+func _on_edit_requested(_actor: StringName, params: Dictionary, id: StringName) -> bool:
+	var method := StringName(str(params.get("method", "")))
+	var arguments: Variant = params.get("arguments")
+	if not method in EDIT_METHODS or not arguments is Array:
+		return _reject("Operación no válida.")
+	if arguments.size() != (1 if method == &"remove_component" else 2):
+		return _reject("Operación no válida.")
+	for argument: Variant in arguments:
+		if not (argument is StringName or argument is String):
+			return _reject("Operación no válida.")
+	return callv(method, [id] + arguments.map(
+			func(value: Variant) -> StringName: return StringName(value)))
 
 
 func _on_state_restored() -> void:
